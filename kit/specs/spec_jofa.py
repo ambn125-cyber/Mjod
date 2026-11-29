@@ -1,4 +1,4 @@
-# مزرعة جوفا لزيت الزيتون Jofa (الجوف) — paid campaign (brief kit/brands/jofa/brief.pptx); user's own VO; style 9 Arabic-only gold
+# مزرعة جوفا لزيت الزيتون Jofa (store jova-sa.com; 16 L = 690 SAR, was 750 — from the store's llms-full.txt) (الجوف) — paid campaign (brief kit/brands/jofa/brief.pptx); user's own VO; style 9 Arabic-only gold
 # (Chedi look) + style 10 neon numbers in Jofa green; small sizes like chedi3; warm GRADE; no music / SFX
 GRADE = "eq=contrast=1.06:saturation=1.12:gamma=0.98,colorbalance=rm=0.03:bm=-0.04"
 COLOR = (226, 182, 72); DUO_BIG = 140; NEON_SHADOW = True; DUO_POP = True; Y_DUO = 400
@@ -17,8 +17,9 @@ EV = [
     duo(30.50, 32.12, ("أكثر من", 30.50), ("مليون عميل", 31.52)),
     duo(32.14, 35.28, ("لكل مناطق المملكة", 34.38), ("شحن مجاني وسريع", 32.64)),
     duo(35.30, 38.18, ("ترجّعه حتى بعد الاستخدام", 36.22), ("ضمان ذهبي", 35.58)),
-    duo(38.20, 40.68, ("الحقوا على العرض", 38.20), ("16 لتر", 39.20)),
+    duo(38.20, 39.30, ("الحقوا على العرض", 38.20), ("16 لتر", 38.80)),
+    neon(39.32, 40.68, "690", 39.40, label=("ريال بدل 750", 39.32), y=520),
     card(40.70, 42.57, "kit/brands/jofa/logo_card.png", 40.70, cx=540, cy=410, w=280, r=28),
-    duo(40.70, 42.57, ("ادخلوا موقعهم", 40.70), ("واطلبوا الآن", 41.56), y=740),
+    duo(40.70, 42.57, ("ادخلوا موقعهم واطلبوا الآن", 40.70), ("jova-sa.com", 41.20), y=740),
 ]
 DUO_SMALL_BIG = True; DUO_SMALL_COLOR = (226, 182, 72); DUO_SMALL_SIZE = 90; COLOR = (150, 215, 70)   # user sent the green logo → big word in Jofa green, small line gold (option 2)
