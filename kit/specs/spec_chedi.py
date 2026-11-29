@@ -1,4 +1,4 @@
-# شدي الحجر The Chedi Hegra (AlUla) — user's own cut + voice-over (script written by me); «وريني إبداعك»
+# شيدي الحجر The Chedi Hegra (AlUla) — user's own cut + voice-over (script written by me); «وريني إبداعك»
 # style 9 Arabic-only (Al-Majed/ROLS look the user liked): desert-gold Lalezar big word + small white line, fixed Y_DUO,
 # + style 10 gold neon numbers (118 / 12 / 35 / 100) + warm cinematic GRADE + gentle ZOOM punch-ins on the reveals
 GRADE = "eq=contrast=1.08:saturation=1.15:gamma=0.97,colorbalance=rm=0.04:gm=0.01:bm=-0.05:rh=0.02:bh=-0.03"
@@ -6,7 +6,7 @@ COLOR = (232, 180, 95); DUO_BIG = 175; NEON_SHADOW = True; DUO_POP = True; Y_DUO
 NEON = (255, 196, 90); Y_NEON = 760
 ZOOM = [(25.5, 28.3), (32.3, 36.6), (39.0, 42.0), (100.2, 103.4), (116.5, 119.5), (141.2, 144.0)]
 EV = [
-    duo(0.84, 4.98, ("كنت داخل محطة قطار", 0.84), ("شدي الحجر", 2.66)),
+    duo(0.84, 4.98, ("كنت داخل محطة قطار", 0.84), ("شيدي الحجر", 2.66)),
     duo(8.36, 11.60, ("مسجّل في التراث العالمي", 8.36), ("اليونسكو", 11.00)),
     duo(19.54, 25.50, ("وأنا ساكن هنا", 19.54), ("مباني أثرية", 24.46)),
     neon(25.52, 28.32, "118", 27.30, label=("سنة عمر المحطة", 27.92)),
@@ -28,5 +28,5 @@ EV = [
     duo(132.60, 135.58, ("عشاء فوق السطح", 133.32), ("والجبال حولك", 134.66)),
     duo(135.60, 138.60, ("متوفر عندهم", 135.96), ("جولة بالسياكل", 136.84)),
     duo(140.44, 143.38, ("فيه أماكن نزورها… وأماكن", 141.24), ("نعيشها", 142.80)),
-    duo(143.40, 150.00, ("في العلا", 144.08), ("شدي الحجر", 143.40)),
+    duo(143.40, 150.00, ("في العلا", 144.08), ("شيدي الحجر", 143.40)),
 ]
