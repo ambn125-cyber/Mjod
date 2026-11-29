@@ -79,6 +79,7 @@ NEON = tuple(spec.get("NEON", (90, 255, 60)))         # neon numbers
 Y_PLAIN = spec.get("Y_PLAIN", 1150)
 Y_DUO = spec.get("Y_DUO", 470)
 Y_NEON = spec.get("Y_NEON", 1220)
+NEON_SIZE = spec.get("NEON_SIZE", 380)   # neon number font size
 Y_POP = spec.get("Y_POP", 520)
 TAG = tuple(spec.get("TAG", (255, 222, 40)))           # marker-tag background (style 13)
 TAG_STYLE = spec.get("TAG_STYLE", "box")                # tag look: box (default) | pill | ribbon | outline
@@ -454,7 +455,7 @@ def draw(c, t, e):
                 put(c, se, W / 2, y + 10, pe * fa, 1.12 - 0.12 * pe)
     elif k == "neon":
         col = tuple(e["color"] or NEON); y = e["y"] or Y_NEON
-        sn = sprite(("num", e["num"], col), lambda: glow(fitted(e["num"], F_NUM, 380, 900), col))
+        sn = sprite(("num", e["num"], col), lambda: glow(fitted(e["num"], F_NUM, NEON_SIZE, 900), col))
         p = (t - e["t"]) / 0.2
         if p >= 0:
             s = 1.4 - 0.4 * ease(p) + (0.04 * np.sin((t - e["t"]) * 9) * np.exp(-(t - e["t"]) * 3) if p > 1 else 0)
