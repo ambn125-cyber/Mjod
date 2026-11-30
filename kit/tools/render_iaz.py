@@ -47,6 +47,12 @@ def kin(t0, t1, *rows, y=1200, gap=26, nudge=0):
         out.append(dict(ws=ws, cy=cy, dx=(nudge if ri % 2 else -nudge) * (len(rows) > 1), gap=gap))
         cy += max(sz for _, _, sz, _ in ws) * 1.15
     return dict(k="kin", t0=t0, t1=t1, rows=out)
+def q(t0, t1, *rows, y=None, gap=0):
+    """18 (كيو — copied from the Mohamed Omar Q supermarket TikTok): words build a top line one by one as spoken.
+    rows = [("كلمة", t, style, size), ...]; style "w" = white Tajawal Black + soft shadow, (r,g,b) = Lalezar coloured
+    keyword with a white outline, "p" = huge yellow price (Arabic-Indic digits, small decimals), "r" = small red line.
+    size None → Q_SIZE (w / colour), Q_PRICE (p), Q_SMALL (r). Row re-centres on the words already shown."""
+    return dict(k="q", t0=t0, t1=t1, rows=rows, y=y, gap=gap)
 def card(t0, t1, path, t, cx=540, cy=560, w=760, r=36): return dict(k="card", t0=t0, t1=t1, path=path, t=t, cx=cx, cy=cy, w=w, r=r)
 
 
@@ -71,7 +77,7 @@ def sc(t0, t1, frames, fps=10, start=0.0, cx=540, cy=470, w=620, tilt=1):
     return dict(k="sc", t0=t0, t1=t1, frames=frames, fps=fps, start=start, cx=cx, cy=cy, w=w, tilt=tilt)
 
 
-spec = dict(gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word)
+spec = dict(gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q)
 _src = open(SPEC, encoding="utf-8").read()
 exec("\n".join(l for l in _src.splitlines() if re.match(r"^[A-Z_0-9]+ *=", l) and not l.startswith("EV")), spec)
 COLOR = tuple(spec.get("COLOR", (245, 170, 20)))      # duo English word
@@ -89,6 +95,8 @@ POP2 = spec.get("POP2", False)        # style-13 upgrades: dark rim under light 
 AUTO_FACE = spec.get("AUTO_FACE", False)
 COUNT = spec.get("COUNT", True)   # POP2 count-up prices (False = numbers appear fixed)  # move pops off detected faces
 STRIKE = tuple(spec.get("STRIKE", (235, 30, 40)))     # strike-through colour for an old price in pop(top=(..., strike_t))
+Q_SIZE = spec.get("Q_SIZE", 104); Q_PRICE = spec.get("Q_PRICE", 230); Q_SMALL = spec.get("Q_SMALL", 66); Q_Y = spec.get("Q_Y", 400)
+Q_YEL = tuple(spec.get("Q_YEL", (255, 228, 0))); Q_RED = tuple(spec.get("Q_RED", (230, 20, 30)))
 KIN = tuple(spec.get("KIN", (64, 225, 235)))           # kinetic word colour (brand)
 KIN2 = tuple(spec.get("KIN2", (140, 70, 255)))         # its offset shadow colour
 LRM = "‎"
@@ -381,6 +389,40 @@ if AUTO_FACE:   # move style-13 pops that would sit on a face
                 print(f"face: pop {e['t0']:.2f} y {y0} -> {y}", file=sys.stderr); e["y"] = y; break
 
 
+def q_next(e, row):
+    rs = e["rows"]; i = [id(r) for r in rs].index(id(row))
+    if i + 1 >= len(rs): return []
+    return [q_sprite(w[0], w[2], w[3] if len(w) > 3 else None) for w in rs[i + 1]]
+
+
+_AI = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+
+
+def q_sprite(txt, st, sz):
+    def make():
+        if st == "p":
+            whole, _, dec = txt.partition(".")
+            S = sz or Q_PRICE
+            a = outlined(mask(whole.translate(_AI), F_BIG_AR(S)), (Q_YEL, (30, 25, 10)), 9)
+            if not dec:
+                return a
+            a = a.crop(a.getbbox())
+            b = outlined(mask(dec.translate(_AI), F_BIG_AR(int(S * 0.42))), (Q_YEL, (30, 25, 10)), 6)
+            b = b.crop(b.getbbox())
+            out = Image.new("RGBA", (a.width + b.width - 36, a.height), (0, 0, 0, 0))
+            out.alpha_composite(b, (0, a.height - b.height - int(a.height * 0.08))); out.alpha_composite(a, (b.width - 36, 0))
+            return out
+        t2 = txt.translate(_AI)
+        if st == "w":
+            return shadowed(mask(t2, F_AR(sz or Q_SIZE)), (255, 255, 255), sh=210, blur=9, dy=5)
+        if st == "r":
+            return outlined(mask(t2, F_AR(sz or Q_SMALL)), (Q_RED, (255, 255, 255)), 5)
+        return outlined(mask(t2, F_BIG_AR(int((sz or Q_SIZE) * 1.12))), (tuple(st), (255, 255, 255)), 6)
+    def make2():
+        sp = make(); return sp.crop(sp.getbbox())
+    return sprite(("q", txt, str(st), sz), make2)
+
+
 def sprite(key, make):
     if key not in _cache:
         _cache[key] = make()
@@ -479,6 +521,24 @@ def draw(c, t, e):
         else:
             sp = sprite(("pl", e["text"]), lambda: shadowed(mask(e["text"], F_PLAIN_FOR(e["text"])), (255, 255, 255), sh=170, blur=8, dy=4))
             put(c, sp, W / 2, y + 12 * (1 - ease((t - e["t0"]) / 0.25)), ease((t - e["t0"]) / 0.2) * fa)
+    elif k == "q":
+        cy = e["y"] or Q_Y
+        for row in e["rows"]:
+            ws = [(txt, tw, st, sz) for txt, tw, st, *r in [list(w) + [None] for w in row] for sz in [r[0]]]
+            sps = [q_sprite(txt, st, sz) for txt, tw, st, sz in ws]
+            tot = sum(sp.width for sp in sps) + e["gap"] * (len(sps) - 1)
+            k_ = min(1.0, 960 / max(tot, 1))
+            hmax = max(sp.height for sp in sps) * k_
+            vis = [(w, sp) for w, sp in zip(ws, sps) if t >= w[1]]
+            if vis:
+                vt = sum(sp.width * k_ for _, sp in vis) + e["gap"] * (len(vis) - 1)
+                x = W / 2 + vt / 2
+                for (txt, tw, st, sz), sp in vis:
+                    wd = sp.width * k_
+                    p = (t - tw) / 0.12
+                    put(c, sp, x - wd / 2, cy, fa * min(1, p * 2), k_ * (1.15 - 0.15 * ease(p)))
+                    x -= wd + e["gap"]
+            cy += hmax * 0.5 + 12 + (max(sp.height for sp in q_next(e, row)) * k_ * 0.5 if q_next(e, row) else 0)
     elif k == "kin":
         for row in e["rows"]:
             vis = [w for w in row["ws"] if t >= w[1]]
