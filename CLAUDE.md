@@ -171,7 +171,7 @@ Disliked: the kashida "Zinco" style (`render_zn.py`) — don't offer it again. A
 - `ffmpeg -i src -vn -af "highpass=f=80,arnndn=m=kit/tools/rnnoise_sh.rnnn:mix=0.9,afftdn=nf=-30,equalizer=f=3500:t=q:w=1:g=2,loudnorm=I=-14:TP=-1.5:LRA=11" -ar 48000 -c:a aac -b:a 192k clean.m4a`, then mux it over the rendered video (`-map 0:v -map 1:a`). RNNoise model from GregorR/rnnoise-models (sh). Stars Smile: noise floor −59 → −75 dB, loudness −7.6 → −14 LUFS.
 
 ## Disk
-- The session disk allowance fills up (13 GB of video in .git): delete old `work_*` folders once their videos are committed.
+- The session disk allowance fills up (13 GB of video in .git): delete old `work_*` folders once their videos are committed. Still full? The delivered mp4s in the repo root are already pushed: `git ls-files '*.mp4' | grep -v / | xargs git update-index --skip-worktree` then delete those working copies (freed 10 GB; git status stays clean). Do the same for new deliveries after pushing.
 
 ## Quick fixes (keep render time short)
 - Segment re-render: renderers honour env `T0` = the time the **cut-out source clip** starts at (cut the src first with ffmpeg `-ss A`, render it with `T0=A`; giving the full src with T0 shifts the captions); splice with
