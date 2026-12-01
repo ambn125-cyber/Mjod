@@ -50,7 +50,7 @@ def kin(t0, t1, *rows, y=1200, gap=26, nudge=0):
 def q(t0, t1, *rows, y=None, gap=0):
     """18 (كيو — copied from the Mohamed Omar Q supermarket TikTok): words build a top line one by one as spoken.
     rows = [("كلمة", t, style, size), ...]; style "w" = white Tajawal Black + soft shadow, (r,g,b) = Lalezar coloured
-    keyword with a white outline, "p" = huge yellow price (Arabic-Indic digits, small decimals), "r" = small red line.
+    keyword with a white outline, "x" = old price (red, struck), "p" = huge yellow price (Arabic-Indic digits, small decimals), "r" = small red line.
     size None → Q_SIZE (w / colour), Q_PRICE (p), Q_SMALL (r). Row re-centres on the words already shown."""
     return dict(k="q", t0=t0, t1=t1, rows=rows, y=y, gap=gap)
 def card(t0, t1, path, t, cx=540, cy=560, w=760, r=36): return dict(k="card", t0=t0, t1=t1, path=path, t=t, cx=cx, cy=cy, w=w, r=r)
@@ -415,6 +415,12 @@ def q_sprite(txt, st, sz):
         t2 = txt.translate(_AI)
         if st == "w":
             return shadowed(mask(t2, F_AR(sz or Q_SIZE)), (255, 255, 255), sh=210, blur=9, dy=5)
+        if st == "x":   # old price: smaller red, struck through
+            o = outlined(mask(t2, F_BIG_AR(int((sz or Q_PRICE) * 0.55))), (Q_RED, (255, 255, 255)), 6)
+            o = o.crop(o.getbbox()); d = ImageDraw.Draw(o); h = o.height
+            d.line((6, h * 0.62, o.width - 6, h * 0.42), fill=(255, 255, 255), width=16)
+            d.line((6, h * 0.62, o.width - 6, h * 0.42), fill=Q_RED, width=9)
+            return o
         if st == "r":
             return outlined(mask(t2, F_AR(sz or Q_SMALL)), (Q_RED, (255, 255, 255)), 5)
         return outlined(mask(t2, F_BIG_AR(int((sz or Q_SIZE) * 1.12))), (tuple(st), (255, 255, 255)), 6)
