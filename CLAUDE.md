@@ -91,7 +91,7 @@ Disliked: the kashida "Zinco" style (`render_zn.py`) — don't offer it again. A
 | نيوم NEOM S.C. | navy (12,30,70), cyan (64,190,240) | 5 ستيكر + poster end card | `match_endcard.png` |
 | دنتال كير Dental Care Alliance | green keys (90,225,120); poster red price boxes | 3 أنيق + 8 أيقونات | doctor: د. رغد عمار |
 | رامز Ramez market (هايبر ماركت) | red/white | 2 صناديق رامز (+ sticker/fire HOOK + cash-register «ka-ching» on every price via `sfx_rz.py` — Ramez videos always get it; `spec_ramez_nov.py`) | they sell **baby diapers (حفايظ)**, not shoes; boxes appear when the price is said, original size |
-| جرين كال Green Cal | green | 1 صناديق | logo only at start, high (it covered the face) |
+| جرين كال Green Cal (healthy food; شارع الوالدين · مقابل سفن) | green | 1 صناديق; Dec 2026 new-products video in 13 أبو زيد POP2 (bright green (40,150,85) + lime numbers) `spec_greencal2.py` → `greencal2_*` | logo only at start, high (it covered the face); Dec: 30% off in store, 25% via app + free delivery, new: Italian chicken, شيش طاووق, shawarma + fries 460 kcal, grilled fish fillet, sandwiches (tuna/chicken/turkey), healthy sweets (معصوب صحي, tiramisu, granola, mango parfait), products renewed weekly, full breakfast menu |
 | المدائن Madaen grills | flame orange (240,127,30) | sticker | logo only at the very end |
 | NCT | — | 4/7 | |
 | دخوني DKHONI (incense/musk, online store) | copper (232,112,40), gold neon; black logo card `kit/brands/dkhoni/logo_card.png` | 9 عنوان مزدوج (+10/11) | product «مسك الرمان» Roman Musk; logo at start + end (user asked) |
