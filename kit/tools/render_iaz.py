@@ -230,6 +230,7 @@ def smear(sp, n):
 _CARDS = {}
 GW_SIZE = spec.get("GW_SIZE", 200); GW_Y = spec.get("GW_Y", 1350)
 GW_A = tuple(spec.get("GW_A", (255, 120, 210))); GW_B = tuple(spec.get("GW_B", (170, 60, 240))); GW_GLOW = tuple(spec.get("GW_GLOW", (200, 70, 255)))
+GW_SH = tuple(spec.get("GW_SH", (60, 0, 80))); GW_RIM = tuple(spec.get("GW_RIM", (255, 235, 250))); SC_GLOW = tuple(spec.get("SC_GLOW", (190, 90, 255))); EDGE_COL = tuple(spec.get("EDGE_COL", (150, 70, 255)))
 FLASH = spec.get("FLASH", [])
 EDGE = spec.get("EDGE", [])   # [(t0, t1)] purple glowing frame around the screen
 
@@ -239,7 +240,7 @@ def glowtxt(txt, size, col, glow):
     out = Image.new("RGBA", m.size, (0, 0, 0, 0))
     g = Image.new("RGBA", m.size, glow + (255,)); g.putalpha(m.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(18)).point(lambda v: min(255, v * 2)))
     out.alpha_composite(g)
-    sh = Image.new("RGBA", m.size, (40, 0, 60, 255)); sh.putalpha(m.filter(ImageFilter.GaussianBlur(4)).point(lambda v: v * 150 // 255)); out.alpha_composite(sh, (0, 0))
+    sh = Image.new("RGBA", m.size, GW_SH + (255,)); sh.putalpha(m.filter(ImageFilter.GaussianBlur(4)).point(lambda v: v * 150 // 255)); out.alpha_composite(sh, (0, 0))
     f = Image.new("RGBA", m.size, col + (255,)); f.putalpha(m); out.alpha_composite(f)
     return out
 
@@ -255,8 +256,8 @@ def gradtxt(txt, size):
     out = Image.new("RGBA", m.size, (0, 0, 0, 0))
     g = Image.new("RGBA", m.size, GW_GLOW + (255,)); g.putalpha(m.filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(30)).point(lambda v: min(255, int(v * 1.6))))
     out.alpha_composite(g)
-    sh = Image.new("RGBA", m.size, (60, 0, 80, 255)); sh.putalpha(m.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(6)).point(lambda v: v * 170 // 255)); out.alpha_composite(sh, (0, 8))
-    rim = Image.new("RGBA", m.size, (255, 235, 250, 255)); rim.putalpha(m.filter(ImageFilter.MaxFilter(7))); out.alpha_composite(rim)
+    sh = Image.new("RGBA", m.size, GW_SH + (255,)); sh.putalpha(m.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(6)).point(lambda v: v * 170 // 255)); out.alpha_composite(sh, (0, 8))
+    rim = Image.new("RGBA", m.size, GW_RIM + (255,)); rim.putalpha(m.filter(ImageFilter.MaxFilter(7))); out.alpha_composite(rim)
     f = Image.fromarray(np.dstack([rgb, np.asarray(m)]), "RGBA"); out.alpha_composite(f)
     return out
 
@@ -297,7 +298,7 @@ def screen_card(path, w, tilt):
     tgt = big.transform(big.size, Image.PERSPECTIVE, tuple(coef), Image.BICUBIC)
     out = Image.new("RGBA", (W2, tgt.height + 2 * pad), (0, 0, 0, 0))
     a = Image.new("L", out.size, 0); a.paste(tgt.split()[3], (pad, pad))
-    g = Image.new("RGBA", out.size, (190, 90, 255, 255)); g.putalpha(a.filter(ImageFilter.GaussianBlur(30)).point(lambda v: v * 170 // 255)); out.alpha_composite(g)
+    g = Image.new("RGBA", out.size, SC_GLOW + (255,)); g.putalpha(a.filter(ImageFilter.GaussianBlur(30)).point(lambda v: v * 170 // 255)); out.alpha_composite(g)
     out.alpha_composite(tgt, (pad, pad))
     return out
 
@@ -748,7 +749,7 @@ def composite(raw, t):
             if fr is None:
                 m_ = Image.new("L", (W, H), 0); d_ = ImageDraw.Draw(m_); d_.rectangle((0, 0, W - 1, H - 1), outline=255, width=14)
                 fr = m_.filter(ImageFilter.GaussianBlur(18)).point(lambda v: min(255, int(v * 2.2))); _CARDS["_edge"] = fr
-            ov = Image.new("RGBA", (W, H), (150, 70, 255, 255)); ov.putalpha(fr.point(lambda v: int(v * k_))); c.alpha_composite(ov)
+            ov = Image.new("RGBA", (W, H), EDGE_COL + (255,)); ov.putalpha(fr.point(lambda v: int(v * k_))); c.alpha_composite(ov)
     for f0 in FLASH:   # quick white flash on a beat
         if f0 <= t < f0 + 0.16:
             k_ = 1 - (t - f0) / 0.16
