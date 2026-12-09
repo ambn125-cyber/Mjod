@@ -1,4 +1,4 @@
-# مؤسسة سالم محمد بن عجلان للمواد الغذائية (فرع المروج + فرع الفيصلية الجنوبية) — 2-day «حرق أسعار» price tour, style 13 POP2
+# مؤسسة سالم محمد بن جحلان للمواد الغذائية (فرع المروج + فرع الفيصلية الجنوبية) — 2-day «حرق أسعار» price tour, style 13 POP2
 # sign green + yellow/orange band; prices yellow; F9 placement (pops high so the products/tags show); garbled 52–84 s prices checked on the shelf tags
 G_ = ((40, 185, 70), (255, 255, 255)); Y_ = ((255, 210, 30), (20, 80, 30)); W_ = (255, 255, 255); R_ = ((230, 40, 40), (255, 255, 255))
 POP2 = True; COUNT = False; TAG = (255, 255, 255); Y_POP = 380
@@ -13,7 +13,7 @@ def P(t0, t1, item, price, tp, size=None):   # item (white) + price (yellow) + s
     return KW(t0, t1, price + " ريال", tp, top=item, tt=t0 + 0.1, tag=size, ta=(tp + 0.3) if size else None, col=Y_)
 EV = [
     KW(0.05, 2.58, "حرق أسعار", 1.92, top="اليوم بتشوفون", tt=1.16, col=R_, y=1250),
-    KW(2.60, 5.28, "بن عجلان", 4.58, top="عروض لمدة يومين في", tt=2.6, y=1250),
+    KW(2.60, 5.28, "بن جحلان", 4.58, top="عروض لمدة يومين في", tt=2.6, y=1250),
     KW(5.30, 7.26, "فرع المروج", 5.64, tag="وفرع الفيصلية الجنوبية", ta=6.06, y=1250),
     P(7.28, 11.52, "رز الفخامة", "59.95", 9.82, "10 كيلو"),
     P(11.54, 15.00, "رز الوليمة", "36.75", 13.26, "5 كيلو"),
