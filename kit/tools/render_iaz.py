@@ -493,11 +493,11 @@ def draw(c, t, e):
                 sk = Image.fromarray((np.repeat(g[:, None], W, 1) * DUO_SCRIM[3]).astype(np.uint8)); _CARDS["_scrim"] = sk
             ov = Image.new("RGBA", sk.size, tuple(DUO_SCRIM[:3]) + (255,)); ov.putalpha(sk.point(lambda v: int(v * fa)))
             c.alpha_composite(ov, (0, int(y - 60 - sk.height / 2)))
-        sa = sprite(("ar", ar), lambda: shadowed(fitted(ar, F_BIG_AR if DUO_SMALL_BIG else F_AR, DUO_SMALL_SIZE), DUO_SMALL_COLOR, sh=235 if NEON_SHADOW else 150, blur=16 if NEON_SHADOW else 10))
+        sa = None if not ar else sprite(("ar", ar), lambda: shadowed(fitted(ar, F_BIG_AR if DUO_SMALL_BIG else F_AR, DUO_SMALL_SIZE), DUO_SMALL_COLOR, sh=235 if NEON_SHADOW else 150, blur=16 if NEON_SHADOW else 10))
         se = sprite(("en", en), lambda: shadowed(fitted(en, (F_AMIRI if DUO_FONT == "amiri" else F_BIG_AR) if re.search(r"[\u0600-\u06ff]", en) else F_SERIF,
                                                            DUO_BIG if re.search(r"[\u0600-\u06ff]", en) else 250), COLOR, sh=235 if NEON_SHADOW else 120, blur=16 if NEON_SHADOW else 10))
         pa, pe = ease((t - ta) / 0.3), ease((t - te) / 0.35)
-        put(c, sa, W / 2, y - se.height * 0.32 - sa.height / 2 + 30 + 20 * (1 - pa), pa * fa)
+        if ar: put(c, sa, W / 2, y - se.height * 0.32 - sa.height / 2 + 30 + 20 * (1 - pa), pa * fa)
         if t >= te:
             if DUO_POP:   # fast scale-in with a damped bounce
                 q = (t - te) / 0.16
