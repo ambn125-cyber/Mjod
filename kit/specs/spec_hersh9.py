@@ -7,8 +7,6 @@ EV = [
     duo(0.00, 3.48, ("هدية مع أي فاتورة", 0.46), ("بوكس ميني كلكات", 2.02)),
     duo(3.50, 5.96, ("بس في فروع", 4.48), ("العز للعود", 4.96)),
     duo(5.98, 9.54, ("مجمع ميلاغرو", 8.64), ("فرع العليا", 6.88)),
-    # user: «هذي العروض في الفرع فقط» once at the top in neon when the branch offers start, then it goes
-    word(9.56, 28.34, "هذي العروض في الفرع فقط", col=(250, 200, 85), size=105, y=505),
     # user: first 3 offers = branches only («بالفروع فقط») + every perfume name on its own (times re-transcribed)
     duo(9.56, 10.98, ("عرض", 9.56), ("لأول مرة", 10.06)),
     neon(11.00, 12.92, "349", 11.00, y=NY),
