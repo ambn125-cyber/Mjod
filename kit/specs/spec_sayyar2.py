@@ -21,3 +21,9 @@ EV = [
     iz(43.66, 45.72, r(("20", 44.12), ("فرع", 44.28), c="g"), r(("في", 44.72), ("14", 44.82), ("مدينة", 45.08))),
     iz(45.74, 47.67, r(("واستمتع", 46.50), ("بالشتاء", 46.96), c="g")),
 ]
+# user «خليه متوازي»: both rows of every caption appear together as one block (no second row coming in later)
+for e in EV:
+    if e["k"] == "iz":
+        t_ = min(w[1] for row in e["rows"] for w in row)
+        # «احس فيه ميلان»: words placed one by one sat at different heights → each row is one text run on one baseline
+        e["rows"] = tuple([(" ".join(w for w, _, _ in row), t_, row[0][2])] for row in e["rows"])
