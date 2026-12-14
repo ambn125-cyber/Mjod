@@ -19,7 +19,7 @@ T0 = float(os.environ.get("T0", "0"))   # time offset when rendering a cut-out s
 
 
 def duo(t0, t1, ar, en, y=None): return dict(k="duo", t0=t0, t1=t1, ar=ar, en=en, y=y)
-def neon(t0, t1, num, t, label=None, y=None, color=None): return dict(k="neon", t0=t0, t1=t1, num=num, t=t, label=label, y=y, color=color)
+def neon(t0, t1, num, t, label=None, y=None, color=None, rs=False): return dict(k="neon", t0=t0, t1=t1, num=num, t=t, label=label, y=y, color=color, rs=rs)
 def plain(t0, t1, text, type=False, y=None): return dict(k="plain", t0=t0, t1=t1, text=text, type=type, y=y)
 def serif(t0, t1, text, y=None): return dict(k="serif", t0=t0, t1=t1, text=text, y=y)
 def word(t0, t1, text, col=None, size=None, x=540, y=None):
@@ -56,6 +56,17 @@ def q(t0, t1, *rows, y=None, gap=0):
 def card(t0, t1, path, t, cx=540, cy=560, w=760, r=36): return dict(k="card", t0=t0, t1=t1, path=path, t=t, cx=cx, cy=cy, w=w, r=r)
 
 
+def pill(t0, t1, *rows, y=None, x=540):
+    """19 (كاش باك / Farabi TikTok): small stacked white rounded pills with brand-purple text, each pops in on its time.
+    rows = ("نص", t) ... (Latin words like "CASHBACK" render in the serif font)."""
+    return dict(k="pill", t0=t0, t1=t1, rows=rows, y=y, x=x)
+def pc(t0, t1, *cards, y=None, x=540, merge=None):
+    """19: purple rounded price cards side by side, white number + green riyal sign under it.
+    cards = ("3,000", t) or ("3,000", t, strike_t) — strike_t draws a red line across it."""
+    return dict(k="pc", t0=t0, t1=t1, cards=cards, y=y, x=x)
+def bw(t0, t1, text, t=None, y=None, size=None, x=540):
+    """19: one big bold white word with a soft shadow, punches in on the beat (one keyword at a time, NOT small subtitles)."""
+    return dict(k="bw", t0=t0, t1=t1, text=text, t=t0 if t is None else t, y=y, size=size, x=x)
 def pop(t0, t1, big=None, tag=None, y=None, top=None):
     """13 (Abu Zaid style): one huge outlined word (big=("كلمة", t, colour)) + a small black-on-yellow marker tag
     under it (tag=("نص", t)); optional top=("خصم", t, colour) stacked above the big word. Sits above the head."""
@@ -77,7 +88,7 @@ def sc(t0, t1, frames, fps=10, start=0.0, cx=540, cy=470, w=620, tilt=1):
     return dict(k="sc", t0=t0, t1=t1, frames=frames, fps=fps, start=start, cx=cx, cy=cy, w=w, tilt=tilt)
 
 
-spec = dict(gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q)
+spec = dict(gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
 _src = open(SPEC, encoding="utf-8").read()
 exec("\n".join(l for l in _src.splitlines() if re.match(r"^[A-Z_0-9]+ *=", l) and not l.startswith("EV")), spec)
 COLOR = tuple(spec.get("COLOR", (245, 170, 20)))      # duo English word
@@ -231,6 +242,55 @@ _CARDS = {}
 GW_SIZE = spec.get("GW_SIZE", 200); GW_Y = spec.get("GW_Y", 1350)
 GW_A = tuple(spec.get("GW_A", (255, 120, 210))); GW_B = tuple(spec.get("GW_B", (170, 60, 240))); GW_GLOW = tuple(spec.get("GW_GLOW", (200, 70, 255)))
 GW_SH = tuple(spec.get("GW_SH", (60, 0, 80))); GW_RIM = tuple(spec.get("GW_RIM", (255, 235, 250))); SC_GLOW = tuple(spec.get("SC_GLOW", (190, 90, 255))); EDGE_COL = tuple(spec.get("EDGE_COL", (150, 70, 255)))
+PILL_FG = spec.get("PILL_FG", (98, 58, 150)); PILL_BG = spec.get("PILL_BG", (255, 255, 255)); PILL_SIZE = spec.get("PILL_SIZE", 62); PILL_Y = spec.get("PILL_Y", 1250)
+PC_BG = spec.get("PC_BG", (112, 78, 168)); PC_RS = spec.get("PC_RS", (110, 215, 90)); PC_SIZE = spec.get("PC_SIZE", 96); PC_Y = spec.get("PC_Y", 1200)
+NEON_SOFT = spec.get("NEON_SOFT", False)   # style 19: soft light-tube neon numbers (no dark edge)
+BW_SIZE = spec.get("BW_SIZE", 150); BW_Y = spec.get("BW_Y", 1250)
+
+
+def riyal_mask(h):
+    """the new Saudi riyal sign (U+20C1, missing from our fonts) drawn as a mask, height h"""
+    S = 4; W_, H_ = int(h * 0.95) * S, h * S
+    m = Image.new("L", (W_, H_), 0); d = ImageDraw.Draw(m); u = H_ / 100
+    d.polygon([(30*u, 0), (42*u, 8*u), (42*u, 100*u), (30*u, 92*u)], fill=255)          # left stem
+    d.polygon([(55*u, 12*u), (67*u, 20*u), (67*u, 100*u), (55*u, 92*u)], fill=255)      # right stem
+    d.polygon([(0, 50*u), (67*u, 36*u), (67*u, 48*u), (0, 62*u)], fill=255)              # upper slanted bar (stops at the right stem)
+    d.polygon([(0, 74*u), (67*u, 60*u), (67*u, 72*u), (0, 86*u)], fill=255)              # lower slanted bar
+    d.polygon([(70*u, 80*u), (95*u, 74*u), (95*u, 86*u), (70*u, 92*u)], fill=255)        # small bar right of the stems
+    return m.resize((W_ // S, H_ // S), Image.LANCZOS)
+
+
+def pill_img(txt, size):
+    lat = not re.search(r"[؀-ۿ]", txt)
+    m = mask(txt, F_SERIF(int(size * 1.05)) if lat else F_AR(size), pad=10)
+    w, h = m.width + int(size * 0.7), m.height + int(size * 0.35)
+    out = Image.new("RGBA", (w + 40, h + 40), (0, 0, 0, 0))
+    sh = Image.new("L", out.size, 0); ImageDraw.Draw(sh).rounded_rectangle((20, 26, 20 + w, 26 + h), h // 2.6, fill=110)
+    out.alpha_composite(Image.merge("RGBA", (*[Image.new("L", out.size, 0)] * 3, sh.filter(ImageFilter.GaussianBlur(8)))))
+    ImageDraw.Draw(out).rounded_rectangle((20, 20, 20 + w, 20 + h), h // 2.6, fill=PILL_BG + (255,), outline=PILL_FG + (255,), width=max(3, size // 14))
+    col = Image.new("RGBA", m.size, PILL_FG + (255,)); col.putalpha(m)
+    out.alpha_composite(col, (20 + (w - m.width) // 2, 20 + (h - m.height) // 2))
+    return out
+
+
+def pc_img(num, size, strike=0.0):
+    nm = mask(num, F_NUM(size), pad=6); rs = riyal_mask(int(size * 0.62))
+    w = max(nm.width, rs.width) + int(size * 0.55); h = nm.height + rs.height + int(size * 0.45)
+    out = Image.new("RGBA", (w + 40, h + 40), (0, 0, 0, 0))
+    sh = Image.new("L", out.size, 0); ImageDraw.Draw(sh).rounded_rectangle((20, 28, 20 + w, 28 + h), int(size * 0.28), fill=120)
+    out.alpha_composite(Image.merge("RGBA", (*[Image.new("L", out.size, 0)] * 3, sh.filter(ImageFilter.GaussianBlur(10)))))
+    ImageDraw.Draw(out).rounded_rectangle((20, 20, 20 + w, 20 + h), int(size * 0.28), fill=PC_BG + (255,))
+    wh = Image.new("RGBA", nm.size, (255, 255, 255, 255)); wh.putalpha(nm)
+    nx, ny = 20 + (w - nm.width) // 2, 20 + int(size * 0.18)
+    out.alpha_composite(wh, (nx, ny))
+    gr = Image.new("RGBA", rs.size, PC_RS + (255,)); gr.putalpha(rs)
+    out.alpha_composite(gr, (20 + (w - rs.width) // 2, ny + nm.height + int(size * 0.06)))
+    if strike > 0:
+        d = ImageDraw.Draw(out); x0, x1 = nx + 4, nx + 4 + (nm.width - 8) * strike; yc = ny + nm.height * 0.52
+        d.line((x0, yc + size * 0.08, x1, yc - size * 0.08 * (2 * strike - 1)), fill=(225, 35, 45, 255), width=max(5, size // 11))
+    return out
+
+
 FLASH = spec.get("FLASH", [])
 EDGE = spec.get("EDGE", [])   # [(t0, t1)] purple glowing frame around the screen
 
@@ -507,11 +567,14 @@ def draw(c, t, e):
                 put(c, se, W / 2, y + 10, pe * fa, 1.12 - 0.12 * pe)
     elif k == "neon":
         col = tuple(e["color"] or NEON); y = e["y"] or Y_NEON
-        sn = sprite(("num", e["num"], col), lambda: glow(fitted(e["num"], F_NUM, NEON_SIZE, 900), col))
+        sn = sprite(("num", e["num"], col), lambda: (neon_soft if NEON_SOFT else glow)(fitted(e["num"], F_NUM, NEON_SIZE, 900), col))
         p = (t - e["t"]) / 0.2
         if p >= 0:
             s = 1.4 - 0.4 * ease(p) + (0.04 * np.sin((t - e["t"]) * 9) * np.exp(-(t - e["t"]) * 3) if p > 1 else 0)
             put(c, sn, W / 2, y, min(1, p * 2) * fa, s)
+            if e.get("rs"):
+                sr = sprite(("rsn", col, NEON_SIZE), lambda: (neon_soft if NEON_SOFT else glow)(riyal_mask(int(NEON_SIZE * 0.42)), col))
+                put(c, sr, W / 2, y + sn.height * 0.36, min(1, p * 2) * fa, s)
         if e["label"]:
             lab, tl = e["label"]
             sl = sprite(("lab", lab, col), lambda: glow(fitted(lab, F_AR, 92), col, 0.55))
@@ -725,6 +788,35 @@ def draw(c, t, e):
             y = e["y"] or WORD_Y
         p = ease((t - e["t0"]) / 0.12)
         put(c, sp, e["x"], y + 10 * (1 - p), p * fa, 1.06 - 0.06 * p)
+    elif k == "pill":
+        y = e["y"] or PILL_Y
+        sps = [(sprite(("pill", tx, PILL_SIZE), lambda tx=tx: pill_img(tx, PILL_SIZE)), tt) for tx, tt in e["rows"]]
+        for sp, tt in sps:
+            if t >= tt:
+                q_ = (t - tt) / 0.22
+                sc_ = 0.5 + 0.5 * ease(q_) + (0.06 * np.sin((t - tt - 0.22) * 20) * np.exp(-(t - tt - 0.22) * 7) if q_ > 1 else 0)
+                put(c, sp, e["x"], y, min(1, q_ * 2) * fa, sc_)
+            y += sp.height - 30
+    elif k == "pc":
+        y = e["y"] or PC_Y; cs = []
+        for cd in e["cards"]:
+            num, tt = cd[0], cd[1]; st = cd[2] if len(cd) > 2 else None
+            sk = 0.0 if st is None or t < st else round(min(1, ease((t - st) / 0.3)), 2)
+            cs.append((sprite(("pc", num, PC_SIZE, sk), lambda num=num, sk=sk: pc_img(num, PC_SIZE, sk)), tt))
+        gap = 24; tot = sum(sp.width - 40 for sp, _ in cs) + gap * (len(cs) - 1); x = e["x"] - tot / 2
+        for sp, tt in cs:
+            cw = sp.width - 40
+            if t >= tt:
+                q_ = (t - tt) / 0.25
+                sc_ = 0.4 + 0.6 * ease(q_) + (0.07 * np.sin((t - tt - 0.25) * 18) * np.exp(-(t - tt - 0.25) * 6) if q_ > 1 else 0)
+                put(c, sp, x + cw / 2, y, min(1, q_ * 2) * fa, sc_)
+            x += cw + gap
+    elif k == "bw":
+        sz = e["size"] or BW_SIZE; y = e["y"] or BW_Y
+        sp = sprite(("bw", e["text"], sz), lambda: shadowed(fitted(e["text"], F_AR, sz, 900), (255, 255, 255), sh=200, blur=14, dy=6))
+        q_ = (t - e["t"]) / 0.14
+        if q_ >= 0:
+            put(c, sp, e["x"], y, min(1, q_ * 2) * fa, 1.35 - 0.35 * ease(q_))
     elif k == "serif":
         y = e["y"] or 1480
         sp = sprite(("sf", e["text"]), lambda: shadowed(fitted(e["text"], F_SERIF, 120), (255, 255, 255), sh=140))
