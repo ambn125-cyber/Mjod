@@ -1,4 +1,4 @@
-# style 19 «كاش باك» demo (learned from the Farabi Dental TikTok the user sent, Dec 2026): pills + purple price cards + big white word + soft neon price with riyal sign
+# style 19 «حسن عواد» demo (learned from the Farabi Dental TikTok the user sent, Dec 2026): pills + purple price cards + big white word + soft neon price with riyal sign
 NEON = (90, 190, 255); NEON_SOFT = True; NEON_SIZE = 230
 EV = [
     pill(0.0, 3.0, ("الفارابي لطب الأسنان", 0.1), ("CASHBACK", 0.35), y=1180),
