@@ -243,7 +243,7 @@ GW_SIZE = spec.get("GW_SIZE", 200); GW_Y = spec.get("GW_Y", 1350)
 GW_A = tuple(spec.get("GW_A", (255, 120, 210))); GW_B = tuple(spec.get("GW_B", (170, 60, 240))); GW_GLOW = tuple(spec.get("GW_GLOW", (200, 70, 255)))
 GW_SH = tuple(spec.get("GW_SH", (60, 0, 80))); GW_RIM = tuple(spec.get("GW_RIM", (255, 235, 250))); SC_GLOW = tuple(spec.get("SC_GLOW", (190, 90, 255))); EDGE_COL = tuple(spec.get("EDGE_COL", (150, 70, 255)))
 PILL_FG = spec.get("PILL_FG", (98, 58, 150)); PILL_BG = spec.get("PILL_BG", (255, 255, 255)); PILL_SIZE = spec.get("PILL_SIZE", 62); PILL_Y = spec.get("PILL_Y", 1250)
-PC_BG = spec.get("PC_BG", (112, 78, 168)); PC_RS = spec.get("PC_RS", (110, 215, 90)); PC_SIZE = spec.get("PC_SIZE", 96); PC_Y = spec.get("PC_Y", 1200)
+PC_BG = spec.get("PC_BG", (112, 78, 168)); PC_RS = spec.get("PC_RS", (110, 215, 90)); PC_SIZE = spec.get("PC_SIZE", 96); PC_LABEL = spec.get("PC_LABEL", (255, 255, 255)); PC_RTL = spec.get("PC_RTL", False); PC_Y = spec.get("PC_Y", 1200)
 NEON_SOFT = spec.get("NEON_SOFT", False)   # style 19: soft light-tube neon numbers (no dark edge)
 BW_SIZE = spec.get("BW_SIZE", 150); BW_Y = spec.get("BW_Y", 1250)
 
@@ -273,8 +273,9 @@ def pill_img(txt, size):
     return out
 
 
-def pc_img(num, size, strike=0.0):
-    nm = mask(num, F_NUM(size), pad=6); rs = riyal_mask(int(size * 0.62))
+def pc_img(num, size, strike=0.0, label=None):
+    nm = mask(num, F_NUM(size), pad=6)
+    rs = riyal_mask(int(size * 0.62)) if label is None else mask(label, F_AR(int(size * 0.42)), pad=4)
     w = max(nm.width, rs.width) + int(size * 0.55); h = nm.height + rs.height + int(size * 0.45)
     out = Image.new("RGBA", (w + 40, h + 40), (0, 0, 0, 0))
     sh = Image.new("L", out.size, 0); ImageDraw.Draw(sh).rounded_rectangle((20, 28, 20 + w, 28 + h), int(size * 0.28), fill=120)
@@ -283,7 +284,7 @@ def pc_img(num, size, strike=0.0):
     wh = Image.new("RGBA", nm.size, (255, 255, 255, 255)); wh.putalpha(nm)
     nx, ny = 20 + (w - nm.width) // 2, 20 + int(size * 0.18)
     out.alpha_composite(wh, (nx, ny))
-    gr = Image.new("RGBA", rs.size, PC_RS + (255,)); gr.putalpha(rs)
+    gr = Image.new("RGBA", rs.size, (PC_RS if label is None else PC_LABEL) + (255,)); gr.putalpha(rs)
     out.alpha_composite(gr, (20 + (w - rs.width) // 2, ny + nm.height + int(size * 0.06)))
     if strike > 0:
         d = ImageDraw.Draw(out); x0, x1 = nx + 4, nx + 4 + (nm.width - 8) * strike; yc = ny + nm.height * 0.52
@@ -800,9 +801,10 @@ def draw(c, t, e):
     elif k == "pc":
         y = e["y"] or PC_Y; cs = []
         for cd in e["cards"]:
-            num, tt = cd[0], cd[1]; st = cd[2] if len(cd) > 2 else None
+            num, tt = cd[0], cd[1]; st = cd[2] if len(cd) > 2 else None; lb = cd[3] if len(cd) > 3 else None
             sk = 0.0 if st is None or t < st else round(min(1, ease((t - st) / 0.3)), 2)
-            cs.append((sprite(("pc", num, PC_SIZE, sk), lambda num=num, sk=sk: pc_img(num, PC_SIZE, sk)), tt))
+            cs.append((sprite(("pc", num, PC_SIZE, sk, lb), lambda num=num, sk=sk, lb=lb: pc_img(num, PC_SIZE, sk, lb)), tt))
+        if PC_RTL: cs = cs[::-1]   # first card on the right (Arabic reading order)
         gap = 24; tot = sum(sp.width - 40 for sp, _ in cs) + gap * (len(cs) - 1); x = e["x"] - tot / 2
         for sp, tt in cs:
             cw = sp.width - 40
