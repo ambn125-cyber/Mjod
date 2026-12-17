@@ -41,7 +41,7 @@ FL = [dict(x=random.uniform(0, W), y0=random.uniform(-1900, 200), v=random.unifo
            a0=random.uniform(0, 360), av=random.uniform(-500, 500), c=random.choice([(255, 205, 60), (245, 175, 30), (255, 230, 120), (230, 150, 20)]), z=random.random()) for _ in range(90)]
 def pulse(t, a, b, peak):
     if t < a or t > b: return 0
-    m = (a + b) / 2; return peak * (1 - abs(t - m) / (m - a)) ** 0.6
+    m = (a + b) / 2; return peak * max(0.0, 1 - abs(t - m) / (m - a)) ** 0.6
 def frame(img, t):
     fr = img.convert("RGBA")
     dk = max(pulse(t, *p) for p in C["dark"]) if C["dark"] else 0
