@@ -99,7 +99,7 @@ Y_NEON = spec.get("Y_NEON", 1220)
 NEON_SIZE = spec.get("NEON_SIZE", 380)   # neon number font size
 Y_POP = spec.get("Y_POP", 520)
 TAG = tuple(spec.get("TAG", (255, 222, 40)))           # marker-tag background (style 13)
-TAG_STYLE = spec.get("TAG_STYLE", "box")                # tag look: box (default) | pill | ribbon | outline
+TAG_STYLE = spec.get("TAG_STYLE", "box")                # tag look: box (default) | pill | ribbon | outline | swipe (no box: white line wiped in right→left with a glowing TAG-colour underline)
 TAG_FG = tuple(spec.get("TAG_FG", (15, 15, 15)))         # tag text colour for pill/ribbon/outline
 IZ_GOLD = tuple(spec.get("IZ_GOLD", (245, 175, 45))); IZ_SIZE = spec.get("IZ_SIZE", 100); IZ_Y = spec.get("IZ_Y", 1000); IZ_SH = spec.get("IZ_SH", 200); IZ_GLINT = spec.get("IZ_GLINT", False); IZ_TINT = tuple(spec.get("IZ_TINT", (255, 255, 255, 60))); IZ_BLUR = spec.get("IZ_BLUR", 12); IZ_WHITE = tuple(spec.get("IZ_WHITE", (255, 255, 255)))   # IZ_TINT = glass wash; dark e.g. (20,12,0,150) for busy light walls
 POP2 = spec.get("POP2", False)        # style-13 upgrades: dark rim under light outlines, count-up prices, exit anim, tag auto-fit
@@ -672,7 +672,24 @@ def draw(c, t, e):
                 p = (t - tt) / 0.14
                 beat = 0.07 * np.exp(-(t - tt - 0.14) * 5) * np.sin((t - tt) * 18) if p > 1 and size > 200 else 0
                 put(c, sp, W / 2, y, min(1, p * 2) * fa, 1.3 - 0.3 * ease(p) + beat)
-        if e["tag"] and t >= e["tag"][1]:
+        if e["tag"] and t >= e["tag"][1] and TAG_STYLE == "swipe":   # no box: white line revealed right→left behind a glowing brand underline
+            txt, tt = e["tag"][:2]
+            sp = sprite(("popsw", txt), lambda: outlined(fitted(txt, lambda z: font("Tajawal-Black.ttf", z), 80, 900), ((255, 255, 255), (25, 20, 20)), stroke=5))
+            ty = e["tag"][2] if len(e["tag"]) > 2 else y + ((e["big"][4] if len(e["big"]) > 4 else 200) * 0.85 if e["big"] else 0)
+            p = ease(min(1, (t - tt) / 0.45)); sw, sh_ = sp.size; bx0, by0, bx1, by1 = sp.split()[3].point(lambda v: 255 if v > 230 else 0).getbbox()
+            ox, oy = int(W / 2 - sw / 2), int(ty - sh_ / 2); lw = int((bx1 - bx0 + 20) * p)
+            x1 = ox + bx1 + 10; x0 = x1 - lw; uy = oy + by1 + 4
+            lay = Image.new("RGBA", (W, H))
+            if lw > 2:
+                vis = sp.crop((max(0, bx1 + 10 - lw), 0, sw, sh_))
+                lay.alpha_composite(vis, (ox + sw - vis.width, oy))
+                d_ = ImageDraw.Draw(lay); d_.rounded_rectangle((x0, uy, x1, uy + 10), 5, fill=TAG + (255,))
+                if p < 1:
+                    gl = Image.new("RGBA", (90, 90)); ImageDraw.Draw(gl).ellipse((20, 20, 70, 70), fill=(255, 245, 215, 255))
+                    gl = gl.filter(ImageFilter.GaussianBlur(12)); lay.alpha_composite(gl, (x0 - 45, uy - 40)); lay.alpha_composite(gl, (x0 - 45, uy - 40))
+            if fa < 1: lay.putalpha(lay.split()[3].point(lambda v: int(v * fa)))
+            c.alpha_composite(lay)
+        elif e["tag"] and t >= e["tag"][1]:
             txt, tt = e["tag"][:2]
             sp = sprite(("popt", txt), lambda: marker_tag(txt))
             if sp.width > 980:   # long tag: shrink to fit the frame
