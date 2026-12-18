@@ -1,9 +1,10 @@
-# v3 (hotwheels3): logo replaces the written «هوت ويلز» at the start (low, cy 1330) + end high (kit/brands/hotwheels/logo_clear.png); tag = blue pill (my pick)
+# v3 (hotwheels3): logo replaces the written «هوت ويلز» at the start (low, cy 1330) + end high (kit/brands/hotwheels/logo_clear.png); tags = red race bar, black checker-flag bar on the finish-line moments (user picked 1 + 2, my mix)
 # v2 (hotwheels2): user «بدل المربع الأصفر خلي الكلام يدخل بشكل احترافي» → TAG_STYLE "swipe" with orange underline
 # هوت ويلز إي كارتنج Hot Wheels eKarting — سفن تبوك (SEVEN Tabuk), league video (61.5 s, Dec 2026)
 # style 13 POP2 in Hot Wheels colours: orange words white outline, blue keywords, yellow numbers; key points only; pops low (Y_POP 1350) under the walking presenter
 O_ = ((255, 110, 20), (255, 255, 255)); BL = ((25, 90, 215), (255, 255, 255)); Y_ = ((255, 205, 30), (60, 25, 0)); W_ = (255, 255, 255)
-Y_POP = 1350; POP2 = True; COUNT = False; TAG = (25, 90, 215); TAG_FG = (255, 255, 255); TAG_STYLE = "pill"
+Y_POP = 1350; POP2 = True; COUNT = False; TAG = (225, 35, 30); TAG_STYLE = "race"; TAG_FLAG_EDGE = (255, 110, 20)
+TAG_STYLE_FOR = {"النهائي الثلاثاء 26 يناير": "flag", "الأولوية لمن يحجز أول": "flag", "وخلّنا نشوف مين الأسرع": "flag"}
 ZOOM = [(35.64, 37.56), (40.12, 42.4)]
 def B(text, t, col, st=0.2): return (text, t, col, [round(t + i * st, 2) for i in range(len(text.split()))])
 def OB(t0, t1, word, tw, top=None, tt=None, tag=None, ta=None, y=None, col=O_):
