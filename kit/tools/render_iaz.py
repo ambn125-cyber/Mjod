@@ -99,7 +99,7 @@ Y_NEON = spec.get("Y_NEON", 1220)
 NEON_SIZE = spec.get("NEON_SIZE", 380)   # neon number font size
 Y_POP = spec.get("Y_POP", 520)
 TAG = tuple(spec.get("TAG", (255, 222, 40)))           # marker-tag background (style 13)
-TAG_STYLE = spec.get("TAG_STYLE", "box")                # tag look: box (default) | pill | ribbon | outline | swipe (no box: white line wiped in right→left with a glowing TAG-colour underline)
+TAG_STYLE = spec.get("TAG_STYLE", "box")                # tag look: box (default) | pill | ribbon | outline | race / flag / speed (racing looks) | swipe (no box: white line wiped in right→left with a glowing TAG-colour underline)
 TAG_FG = tuple(spec.get("TAG_FG", (15, 15, 15)))         # tag text colour for pill/ribbon/outline
 IZ_GOLD = tuple(spec.get("IZ_GOLD", (245, 175, 45))); IZ_SIZE = spec.get("IZ_SIZE", 100); IZ_Y = spec.get("IZ_Y", 1000); IZ_SH = spec.get("IZ_SH", 200); IZ_GLINT = spec.get("IZ_GLINT", False); IZ_TINT = tuple(spec.get("IZ_TINT", (255, 255, 255, 60))); IZ_BLUR = spec.get("IZ_BLUR", 12); IZ_WHITE = tuple(spec.get("IZ_WHITE", (255, 255, 255)))   # IZ_TINT = glass wash; dark e.g. (20,12,0,150) for busy light walls
 POP2 = spec.get("POP2", False)        # style-13 upgrades: dark rim under light outlines, count-up prices, exit anim, tag auto-fit
@@ -398,6 +398,40 @@ def outlined(m, col, stroke=10):
 def marker_tag(txt, size=58):
     if TAG_STYLE == "outline":   # no box: white text with dark outline, like the big words but smaller
         return outlined(mask(txt, font("Tajawal-Black.ttf", 66), pad=18), TAG_FG, stroke=7)
+    if TAG_STYLE in ("race", "flag", "speed"):   # racing looks (Hot Wheels): race = slanted brand bar + checker end; flag = black slanted bar, checker both ends; speed = no box, white text + brand speed streaks
+        m = mask(txt, font("Tajawal-Black.ttf", size), pad=18)
+        h = m.height + 4; sk = h // 2; ck = h // 4 if TAG_STYLE != "speed" else 0
+        w = m.width + 40 + 2 * sk + (2 * ck * 2 if TAG_STYLE == "flag" else ck * 2)
+        out = Image.new("RGBA", (w + 30, h + 30), (0, 0, 0, 0)); x0, y0 = 12, 8
+        poly = [(x0 + sk, y0), (x0 + w, y0), (x0 + w - sk, y0 + h), (x0, y0 + h)]
+        if TAG_STYLE != "speed":
+            sh = Image.new("RGBA", out.size, (0, 0, 0, 0)); ImageDraw.Draw(sh).polygon([(x + 5, y + 9) for x, y in poly], fill=(0, 0, 0, 130))
+            out.alpha_composite(sh.filter(ImageFilter.GaussianBlur(7)))
+            body = Image.new("RGBA", out.size, (0, 0, 0, 0)); bd = ImageDraw.Draw(body)
+            bd.polygon(poly, fill=((18, 18, 22) if TAG_STYLE == "flag" else TAG) + (255,))
+            # checker blocks: 2 rows x n columns of squares, clipped to the bar
+            def checker(xa, n):
+                for i in range(n):
+                    for j in range(2):
+                        if (i + j) % 2 == 0: bd.rectangle((xa + i * ck, y0 + j * (h / 2), xa + (i + 1) * ck, y0 + (j + 1) * (h / 2)), fill=(255, 255, 255, 255))
+                        else: bd.rectangle((xa + i * ck, y0 + j * (h / 2), xa + (i + 1) * ck, y0 + (j + 1) * (h / 2)), fill=(15, 15, 15, 255))
+            checker(x0 + w - sk - ck * 2 + sk // 2, 3)
+            if TAG_STYLE == "flag": checker(x0 + sk // 2, 3)
+            clip = Image.new("L", out.size, 0); ImageDraw.Draw(clip).polygon(poly, fill=255)
+            body.putalpha(Image.fromarray(np.minimum(np.asarray(body.split()[3]), np.asarray(clip))))
+            out.alpha_composite(body)
+            edge = (255, 205, 30) if TAG_STYLE == "race" else TAG
+            ImageDraw.Draw(out).line([(x0, y0 + h - 2), (x0 + w - sk, y0 + h - 2)], fill=edge + (255,), width=6)
+            tx = x0 + (w - m.width) // 2 - (ck if TAG_STYLE == "race" else 0)
+            ink = Image.new("RGBA", m.size, (255, 255, 255, 255)); ink.putalpha(m)
+            out.alpha_composite(ink, (tx, y0 + (h - m.height) // 2))
+            return out
+        o = outlined(m, ((255, 255, 255), (20, 15, 15)), stroke=5)
+        out = Image.new("RGBA", (o.width + 150, o.height), (0, 0, 0, 0)); out.alpha_composite(o, (0, 0))
+        d = ImageDraw.Draw(out); cy = o.height // 2
+        for i, (dy, ln) in enumerate(((-22, 110), (0, 140), (22, 90))):
+            xs = o.width - 10; d.rounded_rectangle((xs, cy + dy - 5, xs + ln, cy + dy + 5), 5, fill=TAG + (255,))
+        return out
     if TAG_STYLE in ("pill", "ribbon"):   # rounded brand-colour pill (ribbon = pill + light inner line)
         m = mask(txt, font("Tajawal-Black.ttf", size), pad=18)
         w, h = m.width + 50, m.height + 4
