@@ -1,11 +1,11 @@
-# v3 (hotwheels3): logo replaces the written «هوت ويلز» at the start (low, cy 1330) + end high (kit/brands/hotwheels/logo_clear.png); tags = red race bar, black checker-flag bar on the finish-line moments (user picked 1 + 2, my mix)
+# v3 (hotwheels3): + speed lines behind karts (speedlines.py, work_nx/sl.json) + speed-whip blur at 5 location changes (5.33 15.17 21.57 32.83 57.03); logo replaces the written «هوت ويلز» at the start (low, cy 1330) + end high (kit/brands/hotwheels/logo_clear.png); tags = red race bar, black checker-flag bar on the finish-line moments (user picked 1 + 2, my mix)
 # v2 (hotwheels2): user «بدل المربع الأصفر خلي الكلام يدخل بشكل احترافي» → TAG_STYLE "swipe" with orange underline
 # هوت ويلز إي كارتنج Hot Wheels eKarting — سفن تبوك (SEVEN Tabuk), league video (61.5 s, Dec 2026)
 # style 13 POP2 in Hot Wheels colours: orange words white outline, blue keywords, yellow numbers; key points only; pops low (Y_POP 1350) under the walking presenter
 O_ = ((255, 110, 20), (255, 255, 255)); BL = ((25, 90, 215), (255, 255, 255)); Y_ = ((255, 205, 30), (60, 25, 0)); W_ = (255, 255, 255)
 Y_POP = 1350; POP2 = True; COUNT = False; TAG = (225, 35, 30); TAG_STYLE = "race"; TAG_FLAG_EDGE = (255, 110, 20)
 TAG_STYLE_FOR = {"النهائي الثلاثاء 26 يناير": "flag", "الأولوية لمن يحجز أول": "flag", "وخلّنا نشوف مين الأسرع": "flag"}
-ZOOM = [(35.64, 37.56), (40.12, 42.4)]
+ZOOM = [(11.4, 12.8), (16.4, 17.8), (27.1, 28.6), (35.64, 37.56), (40.12, 42.4), (54.4, 55.9)]   # punch-ins on the key numbers
 def B(text, t, col, st=0.2): return (text, t, col, [round(t + i * st, 2) for i in range(len(text.split()))])
 def OB(t0, t1, word, tw, top=None, tt=None, tag=None, ta=None, y=None, col=O_):
     kw = {}
@@ -28,6 +28,6 @@ EV = [
     OB(40.12, 44.88, "3 أضعاف", 42.4, top="24 دقيقة على الحلبة", tt=40.6, tag="وبزيادة 49 ريال بس", ta=43.4),
     OB(44.88, 49.00, "6 إلى 8 مساءً", 46.0, top="كل ثلاثاء", tt=45.3, col=Y_),
     OB(51.46, 53.74, "ابدأ بدري", 51.6, tag="تجمع نقاط أكثر", ta=52.6),
-    OB(53.74, 57.12, "36 سائق بس", 54.6, top="كل ليلة", tt=53.8, tag="الأولوية لمن يحجز أول", ta=55.5, col=Y_),
+    OB(53.74, 57.12, "36 سائق بس", 54.6, top="كل ليلة", tt=53.8, tag="الأولوية لمن يحجز أول", ta=55.5, col=Y_, y=600),
     OB(57.12, 61.53, "سفن تبوك", 59.3, top="احجز مكانك", tt=57.4, tag="وخلّنا نشوف مين الأسرع", ta=60.0, col=BL),
 ]
