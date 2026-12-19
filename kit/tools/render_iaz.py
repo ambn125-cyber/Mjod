@@ -88,7 +88,19 @@ def sc(t0, t1, frames, fps=10, start=0.0, cx=540, cy=470, w=620, tilt=1):
     return dict(k="sc", t0=t0, t1=t1, frames=frames, fps=fps, start=start, cx=cx, cy=cy, w=w, tilt=tilt)
 
 
-spec = dict(gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
+def stack(t0, t1, *words, x=930, y=None, size=None, gap=0.92, col=(255, 255, 255)):
+    """20 (تاج الرشاقة reel): words stacked one per line, right-aligned at x, each blur-slides in from the right on its
+    time; the whole stack whips out (zoom + blur) at t1. words = ("كلمة", t) or ("كلمة", t, (r,g,b)) or (.., size)."""
+    return dict(k="stack", t0=t0, t1=t1, words=words, x=x, y=y, size=size, gap=gap, col=col)
+def tile(t0, t1, path, t=None, cx=540, cy=700, w=230, bg=(255, 255, 255)):
+    """20: app-icon tile — rounded square (bg) with the image inside, springs in, then a soft blink/bounce every 1.4 s."""
+    return dict(k="tile", t0=t0, t1=t1, path=path, t=t0 if t is None else t, cx=cx, cy=cy, w=w, bg=bg)
+def shatter(t0, t1, text, t=None, y=None, size=None, glass=True):
+    """20: frosted glass panel cracks and its shards fly out at t, revealing a big gold Lalezar word with a light sweep."""
+    return dict(k="shatter", t0=t0, t1=t1, text=text, t=t0 if t is None else t, y=y, size=size, glass=glass)
+
+
+spec = dict(stack=stack, tile=tile, shatter=shatter, gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
 _src = open(SPEC, encoding="utf-8").read()
 exec("\n".join(l for l in _src.splitlines() if re.match(r"^[A-Z_0-9]+ *=", l) and not l.startswith("EV")), spec)
 COLOR = tuple(spec.get("COLOR", (245, 170, 20)))      # duo English word
@@ -291,6 +303,62 @@ def pc_img(num, size, strike=0.0, label=None):
         d = ImageDraw.Draw(out); x0, x1 = nx + 4, nx + 4 + (nm.width - 8) * strike; yc = ny + nm.height * 0.52
         d.line((x0, yc + size * 0.08, x1, yc - size * 0.08 * (2 * strike - 1)), fill=(225, 35, 45, 255), width=max(5, size // 11))
     return out
+
+STACK_SIZE = spec.get("STACK_SIZE", 150); STACK_Y = spec.get("STACK_Y", 520)
+GOLD_A = tuple(spec.get("GOLD_A", (255, 236, 160))); GOLD_B = tuple(spec.get("GOLD_B", (232, 165, 40))); SHATTER_SIZE = spec.get("SHATTER_SIZE", 260); SHATTER_Y = spec.get("SHATTER_Y", 900)
+WHIP = spec.get("WHIP", [])   # [t, ...] zoom-blur whip transitions centred on t (put them on shot cuts)
+
+
+def goldtxt(txt, size):
+    m = mask(txt, F_BIG_AR(size), pad=70); h = m.height
+    gy = np.linspace(0, 1, h)[:, None, None]; a, b = np.array(GOLD_A), np.array(GOLD_B)
+    band = np.clip(1 - np.abs(np.linspace(0, 1, h) - 0.55) / 0.08, 0, 1)[:, None, None] * 0.5
+    rgb = (a * (1 - gy) + b * gy); rgb = (rgb * (1 - band) + np.array(GOLD_A) * band).repeat(m.width, 1).astype(np.uint8)
+    out = Image.new("RGBA", m.size, (0, 0, 0, 0))
+    g = Image.new("RGBA", m.size, (255, 190, 60, 255)); g.putalpha(m.filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.GaussianBlur(28)).point(lambda v: v * 150 // 255)); out.alpha_composite(g)
+    sh = Image.new("RGBA", m.size, (40, 22, 0, 255)); sh.putalpha(m.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(5)).point(lambda v: v * 210 // 255)); out.alpha_composite(sh, (0, 9))
+    rim = Image.new("RGBA", m.size, (90, 55, 5, 255)); rim.putalpha(m.filter(ImageFilter.MaxFilter(5))); out.alpha_composite(rim)
+    out.alpha_composite(Image.fromarray(np.dstack([rgb, np.asarray(m)]), "RGBA"))
+    return out
+
+
+def sweep(sp, p):
+    """diagonal light sweep across a sprite (p 0→1)"""
+    if p <= 0 or p >= 1: return sp
+    w_, h_ = sp.size; xs = np.arange(w_)[None, :] + np.arange(h_)[:, None] * 0.35
+    cx = -0.2 * w_ + p * 1.6 * w_; k = np.clip(1 - np.abs(xs - cx) / (w_ * 0.07), 0, 1)
+    a = np.asarray(sp).astype(np.float32); al = a[..., 3:4] / 255
+    a[..., :3] = a[..., :3] + (255 - a[..., :3]) * (k[..., None] * 0.85 * al)
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+
+def tile_img(path, w, bg):
+    pad = 50; out = Image.new("RGBA", (w + 2 * pad, w + 2 * pad), (0, 0, 0, 0)); r = int(w * 0.24)
+    sh = Image.new("L", out.size, 0); ImageDraw.Draw(sh).rounded_rectangle((pad, pad + 14, pad + w, pad + w + 14), r, fill=130)
+    out.alpha_composite(Image.merge("RGBA", (*[Image.new("L", out.size, 0)] * 3, sh.filter(ImageFilter.GaussianBlur(16)))))
+    ImageDraw.Draw(out).rounded_rectangle((pad, pad, pad + w, pad + w), r, fill=tuple(bg) + (255,))
+    im = Image.open(path).convert("RGBA"); s_ = w * 0.68 / max(im.size); im = im.resize((max(1, int(im.width * s_)), max(1, int(im.height * s_))), Image.LANCZOS)
+    out.alpha_composite(im, (pad + (w - im.width) // 2, pad + (w - im.height) // 2))
+    return out
+
+
+_SH = {}
+def shards(key, w_, h_, n=26):
+    if key not in _SH:
+        rng = np.random.default_rng(len(key[0]) * 7 + 3); cx, cy = w_ / 2, h_ / 2
+        pts = [(cx + rng.normal(0, 12), cy + rng.normal(0, 12))]
+        ang = np.sort(rng.uniform(0, 2 * np.pi, n)); ex, ey = w_ / 2, h_ / 2
+        ring = [(cx + np.clip(np.cos(a) * ex * 1.5, -ex, ex), cy + np.clip(np.sin(a) * ey * 3, -ey, ey)) for a in ang]
+        mid = [(cx + np.cos(a) * ex * rng.uniform(0.25, 0.55), cy + np.sin(a) * ey * rng.uniform(0.25, 0.55)) for a in ang]
+        L = []
+        for i in range(n):
+            j = (i + 1) % n
+            for poly in ([pts[0], mid[i], mid[j]], [mid[i], ring[i], ring[j], mid[j]]):
+                gx = sum(p[0] for p in poly) / len(poly); gy = sum(p[1] for p in poly) / len(poly)
+                dx, dy = gx - cx, gy - cy; d = max(1, np.hypot(dx, dy))
+                L.append(dict(poly=poly, c=(gx, gy), v=(dx / d * rng.uniform(250, 600), dy / d * rng.uniform(250, 600) - 150), rot=rng.uniform(-6, 6), sh=rng.uniform(0.5, 1)))
+        _SH[key] = L
+    return _SH[key]
 
 
 FLASH = spec.get("FLASH", [])
@@ -576,6 +644,14 @@ def typed(text, p):
     if n < len(text) and s[-1] not in NONJOIN and re.match(r"[؀-ۿ]", s[-1]):
         s += "ـ"
     return s
+
+
+_PC = {}
+def _panel_clip(pw, ph_, x0, y0):
+    k = (pw, ph_, int(x0), int(y0))
+    if k not in _PC:
+        m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).rounded_rectangle((x0, y0, x0 + pw, y0 + ph_), 40, fill=255); _PC[k] = m
+    return _PC[k]
 
 
 def draw(c, t, e):
@@ -872,6 +948,63 @@ def draw(c, t, e):
         q_ = (t - e["t"]) / 0.14
         if q_ >= 0:
             put(c, sp, e["x"], y, min(1, q_ * 2) * fa, 1.35 - 0.35 * ease(q_))
+    elif k == "stack":
+        y = e["y"] or STACK_Y; sz0 = e["size"] or STACK_SIZE
+        q_out = (t - (e["t1"] - 0.3)) / 0.3   # whip-out phase
+        for i, wd in enumerate(e["words"]):
+            txt, tt = wd[0], wd[1]; colr = tuple(wd[2]) if len(wd) > 2 and wd[2] else tuple(e["col"]); sz = wd[3] if len(wd) > 3 else sz0
+            sp = sprite(("stk", txt, colr, sz), lambda txt=txt, colr=colr, sz=sz: shadowed(fitted(txt, F_AR, sz, 900), colr, sh=200, blur=14, dy=6))
+            if t >= tt:
+                p = (t - tt) / 0.28; pe = ease(p)
+                if p < 1:
+                    bl = int(round((1 - pe) * 5)) * 3
+                    if bl: sp = sprite(("stkb", txt, colr, sz, bl), lambda sp=sp, bl=bl: sp.filter(ImageFilter.GaussianBlur(bl)))
+                xx = e["x"] - sp.width / 2 + 40 + 90 * (1 - pe); yy = y + sp.height / 2
+                a_ = min(1, p * 1.6) * fa; sc_ = 1.0
+                if q_out > 0:
+                    sc_ = 1 + 0.9 * q_out ** 2; a_ *= max(0, 1 - q_out ** 1.5)
+                    xx = W / 2 + (xx - W / 2) * sc_; yy = H / 2 + (yy - H / 2) * sc_
+                put(c, sp, xx, yy, a_, sc_)
+            y += sz * e["gap"] + 10
+    elif k == "tile":
+        if t >= e["t"]:
+            sp = sprite(("tile", e["path"], e["w"], tuple(e["bg"])), lambda: tile_img(e["path"], e["w"], e["bg"]))
+            q_ = (t - e["t"]) / 0.4
+            sc_ = 0.2 + 0.8 * ease(q_) + (0.14 * np.sin(min(q_, 1) * np.pi) if q_ < 1 else 0)
+            ph = ((t - e["t"] - 0.4) % 1.4) / 0.22 if q_ >= 1 else 9
+            sq = 0.08 * np.sin(ph * np.pi) if ph < 1 else 0
+            sp2 = sp.resize((sp.width, max(1, int(sp.height * (1 - sq)))), Image.BILINEAR) if sq else sp
+            put(c, sp2, e["cx"], e["cy"] + 8 * np.sin((t - e["t"]) * 2.4), min(1, q_ * 2.5) * fa, sc_)
+    elif k == "shatter":
+        y = e["y"] or SHATTER_Y; sz = e["size"] or SHATTER_SIZE
+        gsp = sprite(("gold", e["text"], sz), lambda: goldtxt(e["text"], sz))
+        pw, ph_ = min(980, gsp.width + 60), gsp.height + 40
+        if t >= e["t"]:
+            q_ = (t - e["t"]) / 0.35; sw = (t - e["t"] - 0.35) / 0.7
+            sp = sweep(gsp, sw) if 0 < sw < 1 else gsp
+            put(c, sp, W / 2, y, min(1, q_ * 2) * fa, 1.25 - 0.25 * ease(q_))
+        if e["glass"]:
+            ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d_ = ImageDraw.Draw(ov); x0, y0 = W / 2 - pw / 2, y - ph_ / 2
+            if t < e["t"]:   # intact frosted panel, cracks appear in the last 0.25 s
+                p_in = ease((t - e["t0"]) / 0.3)
+                d_.rounded_rectangle((x0, y0, x0 + pw, y0 + ph_), 40, fill=(235, 240, 250, int(120 * p_in * fa)), outline=(255, 255, 255, int(220 * p_in * fa)), width=4)
+                kc = (t - (e["t"] - 0.25)) / 0.25
+                if kc > 0:
+                    for s_ in shards((e["text"], 0), pw, ph_)[::2]:
+                        a_, b_ = s_["poly"][0], s_["poly"][1]
+                        d_.line([(x0 + a_[0], y0 + a_[1]), (x0 + a_[0] + (b_[0] - a_[0]) * kc, y0 + a_[1] + (b_[1] - a_[1]) * kc)], fill=(255, 255, 255, 230), width=3)
+                ov.putalpha(Image.fromarray(np.minimum(np.asarray(ov.split()[3]), np.asarray(_panel_clip(pw, ph_, x0, y0)))))
+            else:
+                dt = t - e["t"]
+                if dt < 0.6:
+                    al = int(210 * (1 - dt / 0.6) * fa)
+                    for s_ in shards((e["text"], 0), pw, ph_):
+                        gx, gy = s_["c"]; ox, oy = s_["v"][0] * dt, s_["v"][1] * dt + 900 * dt * dt
+                        ca, sa = np.cos(s_["rot"] * dt), np.sin(s_["rot"] * dt); sc2 = 1 - 0.4 * dt
+                        poly = [(x0 + gx + ox + ((px - gx) * ca - (py - gy) * sa) * sc2, y0 + gy + oy + ((px - gx) * sa + (py - gy) * ca) * sc2) for px, py in s_["poly"]]
+                        tone = int(225 + 30 * s_["sh"])
+                        d_.polygon(poly, fill=(tone, tone, 255, int(al * 0.6)), outline=(255, 255, 255, al))
+            c.alpha_composite(ov)
     elif k == "serif":
         y = e["y"] or 1480
         sp = sprite(("sf", e["text"]), lambda: shadowed(fitted(e["text"], F_SERIF, 120), (255, 255, 255), sh=140))
@@ -888,6 +1021,15 @@ def composite(raw, t):
             k_ = min(ease((t - z0) / 0.45), ease((z1 - t) / 0.45)); s_ = 1 + 0.07 * k_
             if s_ > 1.001:
                 nw, nh = int(W * s_), int(H * s_); c = c.resize((nw, nh), Image.BILINEAR).crop(((nw - W) // 2, (nh - H) // 2, (nw - W) // 2 + W, (nh - H) // 2 + H))
+    for tw in WHIP:   # zoom-blur whip: radial blur + push-in peaking on the cut
+        if abs(t - tw) < 0.16:
+            k_ = 1 - abs(t - tw) / 0.16; k_ = k_ * k_
+            acc = np.zeros((H, W, 3), np.float32); base = c
+            for j in range(5):
+                s_ = 1 + 0.035 * k_ * (j + 1) * 2
+                nw, nh = int(W * s_), int(H * s_)
+                acc += np.asarray(base.resize((nw, nh), Image.BILINEAR).crop(((nw - W) // 2, (nh - H) // 2, (nw - W) // 2 + W, (nh - H) // 2 + H)), np.float32)
+            c = Image.fromarray((acc / 5).astype(np.uint8))
     c = c.convert("RGBA")
     for e0, e1 in EDGE:
         if e0 <= t < e1:
