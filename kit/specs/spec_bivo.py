@@ -1,10 +1,11 @@
 # بيڤو BIVO (custom engraved bottles, online store «بيڤو LAB») — style 17 ريفايب recoloured to BIVO (box turquoise + purple ×), site recordings as 3D cards at the end
 I = "kit/brands/bivo/icons/"; P = (110, 90, 235)
-GW_A = (40, 200, 190); GW_B = (100, 70, 225); GW_GLOW = (60, 170, 200); GW_SH = (10, 15, 50); GW_RIM = (235, 255, 252)
-SC_GLOW = (100, 220, 210); EDGE_COL = (90, 210, 200)
+GW_A = (255, 205, 40); GW_B = (245, 100, 30); GW_GLOW = (40, 120, 240); GW_SH = (10, 30, 90); GW_RIM = (255, 250, 235)
+SC_GLOW = (60, 140, 245); EDGE_COL = (40, 120, 240)
+EDGE_COLS = [(255, 210, 40), (245, 100, 30), (40, 120, 240), (60, 210, 200)]   # yellow, orange, blue, turquoise running around the frame
 GW_Y = 1470; GW_SIZE = 175
 SC_H = 1.45; SC_TOP = 0.0   # show the whole phone page, not a top strip
-EDGE = [(0.0, 1.4)]
+EDGE = [(0.0, 1.4), (31.97, 33.74)]
 ZOOM = [(11.5, 13.9)]
 EV = [
     gw(0.00, 1.36, "بيڤو", 1.04, top="وصلني بوكس", tt=0.10, size=210),

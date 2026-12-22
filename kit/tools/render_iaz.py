@@ -1038,7 +1038,18 @@ def composite(raw, t):
             if fr is None:
                 m_ = Image.new("L", (W, H), 0); d_ = ImageDraw.Draw(m_); d_.rectangle((0, 0, W - 1, H - 1), outline=255, width=14)
                 fr = m_.filter(ImageFilter.GaussianBlur(18)).point(lambda v: min(255, int(v * 2.2))); _CARDS["_edge"] = fr
-            ov = Image.new("RGBA", (W, H), EDGE_COL + (255,)); ov.putalpha(fr.point(lambda v: int(v * k_))); c.alpha_composite(ov)
+            cols = spec.get("EDGE_COLS")   # several colours running around the frame (cheerful)
+            if cols:
+                ang = _CARDS.get("_eang")
+                if ang is None:
+                    yy, xx = np.mgrid[0:H, 0:W]; ang = (np.arctan2(yy - H / 2, xx - W / 2) / (2 * np.pi) + 0.5).astype(np.float32); _CARDS["_eang"] = ang
+                cl = np.array(list(cols) + [cols[0]], np.float32); n_ = len(cols)
+                u_ = ((ang * 2 + t * 0.8) % 1.0) * n_; i_ = u_.astype(np.int32); f_ = (u_ - i_)[..., None]
+                rgb = (cl[i_] * (1 - f_) + cl[i_ + 1] * f_).astype(np.uint8)
+                ov = Image.fromarray(rgb, "RGB").convert("RGBA")
+            else:
+                ov = Image.new("RGBA", (W, H), EDGE_COL + (255,))
+            ov.putalpha(fr.point(lambda v: int(v * k_))); c.alpha_composite(ov)
     for f0 in FLASH:   # quick white flash on a beat
         if f0 <= t < f0 + 0.16:
             k_ = 1 - (t - f0) / 0.16
