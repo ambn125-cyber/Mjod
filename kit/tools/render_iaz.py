@@ -375,16 +375,17 @@ def glowtxt(txt, size, col, glow):
     return out
 
 
-def gradtxt(txt, size):
-    """chunky Lalezar word: vertical pink→purple gradient, light inner highlight, thin light rim, wide magenta glow"""
+def gradtxt(txt, size, pal=None):
+    """chunky Lalezar word: vertical pink→purple gradient, light inner highlight, thin light rim, wide magenta glow; pal=(A,B,GLOW) overrides"""
+    A_, B_, GL_ = pal if pal else (GW_A, GW_B, GW_GLOW)
     m = mask(txt, F_BIG_AR(size), pad=80)
     h = m.height; gy = np.linspace(0, 1, h)[:, None, None]
-    a, b = np.array(GW_A), np.array(GW_B)
+    a, b = np.array(A_), np.array(B_)
     rgb = (a * (1 - gy) + b * gy).repeat(m.width, 1)
     hi = np.clip(1 - np.abs(np.linspace(0, 1, h) - 0.33) / 0.18, 0, 1)[:, None, None] * 0.35
     rgb = (rgb * (1 - hi) + 255 * hi).astype(np.uint8)
     out = Image.new("RGBA", m.size, (0, 0, 0, 0))
-    g = Image.new("RGBA", m.size, GW_GLOW + (255,)); g.putalpha(m.filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(30)).point(lambda v: min(255, int(v * 1.6))))
+    g = Image.new("RGBA", m.size, tuple(GL_) + (255,)); g.putalpha(m.filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(30)).point(lambda v: min(255, int(v * 1.6))))
     out.alpha_composite(g)
     sh = Image.new("RGBA", m.size, GW_SH + (255,)); sh.putalpha(m.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(6)).point(lambda v: v * 170 // 255)); out.alpha_composite(sh, (0, 8))
     rim = Image.new("RGBA", m.size, GW_RIM + (255,)); rim.putalpha(m.filter(ImageFilter.MaxFilter(7))); out.alpha_composite(rim)
@@ -883,7 +884,9 @@ def draw(c, t, e):
             p = ease((t - e["tt"]) / 0.25)
             put(c, sp, e["x"] + 0, y - sz * 0.62 + 30 * (1 - p), p * fa)
         if t >= e["tb"]:
-            sp = sprite(("gwb", e["big"], sz), lambda: gradtxt(e["big"], sz))
+            cyc = spec.get("GW_CYCLE")   # [(A,B,GLOW),..] colour sets used in turn, one per gw caption
+            pal = tuple(tuple(x) for x in cyc[[i_ for i_, x_ in enumerate(EV) if x_["k"] == "gw"].index(next(i_ for i_, x_ in enumerate(EV) if x_ is e)) % len(cyc)]) if cyc else None
+            sp = sprite(("gwb", e["big"], sz, pal), lambda: gradtxt(e["big"], sz, pal))
             q = (t - e["tb"]) / 0.32
             sc_ = 0.4 + 0.6 * ease(q) + (0.12 * np.sin(min(q, 1) * np.pi) if q < 1 else 0) + 0.04 * np.exp(-(t - e["tb"] - 0.32) * 6) * np.sin((t - e["tb"]) * 20) * (q >= 1)
             put(c, sp, e["x"], y, min(1, q * 2.5) * fa, sc_)
