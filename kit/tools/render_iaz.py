@@ -407,7 +407,7 @@ def icon_img(path, w, glow, rot):
 def screen_card(path, w, tilt):
     im = Image.open(path).convert("RGBA"); hgt = int(im.height * w / im.width)
     im = im.resize((w, hgt), Image.LANCZOS)
-    hgt = min(hgt, int(w * 0.62)); im = im.crop((0, int(im.height * 0.06), w, int(im.height * 0.06) + hgt))   # top strip of the page, like the ref
+    hgt = min(hgt, int(w * spec.get("SC_H", 0.62))); im = im.crop((0, int(im.height * spec.get("SC_TOP", 0.06)), w, int(im.height * 0.06) + hgt))   # top strip of the page, like the ref
     m = Image.new("L", im.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, w - 1, hgt - 1), 28, fill=255); im.putalpha(m)
     # perspective: far edge narrower (tilt=1 right side farther, -1 left)
     pad = 60; d = int(w * 0.10)
