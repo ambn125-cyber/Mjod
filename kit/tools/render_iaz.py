@@ -88,10 +88,10 @@ def sc(t0, t1, frames, fps=10, start=0.0, cx=540, cy=470, w=620, tilt=1):
     return dict(k="sc", t0=t0, t1=t1, frames=frames, fps=fps, start=start, cx=cx, cy=cy, w=w, tilt=tilt)
 
 
-def stack(t0, t1, *words, x=930, y=None, size=None, gap=0.92, col=(255, 255, 255)):
+def stack(t0, t1, *words, x=930, y=None, size=None, gap=0.92, col=(255, 255, 255), pill=None):
     """20 (تاج الرشاقة reel): words stacked one per line, right-aligned at x, each blur-slides in from the right on its
     time; the whole stack whips out (zoom + blur) at t1. words = ("كلمة", t) or ("كلمة", t, (r,g,b)) or (.., size)."""
-    return dict(k="stack", t0=t0, t1=t1, words=words, x=x, y=y, size=size, gap=gap, col=col)
+    return dict(k="stack", t0=t0, t1=t1, words=words, x=x, y=y, size=size, gap=gap, col=col, pill=pill)
 def tile(t0, t1, path, t=None, cx=540, cy=700, w=230, bg=(255, 255, 255)):
     """20: app-icon tile — rounded square (bg) with the image inside, springs in, then a soft blink/bounce every 1.4 s."""
     return dict(k="tile", t0=t0, t1=t1, path=path, t=t0 if t is None else t, cx=cx, cy=cy, w=w, bg=bg)
@@ -957,6 +957,13 @@ def draw(c, t, e):
         for i, wd in enumerate(e["words"]):
             txt, tt = wd[0], wd[1]; colr = tuple(wd[2]) if len(wd) > 2 and wd[2] else tuple(e["col"]); sz = wd[3] if len(wd) > 3 else sz0
             sp = sprite(("stk", txt, colr, sz), lambda txt=txt, colr=colr, sz=sz: shadowed(fitted(txt, F_AR, sz, 900), colr, sh=200, blur=14, dy=6))
+            if e.get("pill"):   # rounded brand-colour pill behind each row (Car Box checklists)
+                def _pl(sp=sp, pc=tuple(e["pill"])):
+                    m = sp.getchannel("A").point(lambda v: 255 if v > 200 else 0); bb = m.getbbox() or (0, 0, sp.width, sp.height)
+                    px, py = 34, 16; o = Image.new("RGBA", (bb[2] - bb[0] + 2 * px, bb[3] - bb[1] + 2 * py), (0, 0, 0, 0))
+                    ImageDraw.Draw(o).rounded_rectangle((0, 0, o.width - 1, o.height - 1), radius=o.height // 2, fill=pc)
+                    o.alpha_composite(sp.crop(bb), (px, py)); return o
+                sp = sprite(("stkp", txt, colr, sz, tuple(e["pill"])), _pl)
             if t >= tt:
                 p = (t - tt) / 0.28; pe = ease(p)
                 if p < 1:
