@@ -208,7 +208,7 @@ def compose(bg, t):
     T0 = cfg["title"]["t0"] if "title" in cfg else steps[0]["t0"]
     card = cfg.get("card")
     tend = card["t0"] if card else B
-    fade = min(ease((t - A) / 0.3), ease((B - t) / 0.3))
+    fade = min(ease((t - A) / 0.3), ease((B - t) / 0.3), ease((tend + 0.35 - t) / 0.35))   # no dim under the end card
     im = bg
     if fade > 0:
         bl = bg.filter(ImageFilter.GaussianBlur(9 * fade))
@@ -247,7 +247,8 @@ def compose(bg, t):
     if card and card["t0"] <= t < card["t1"] + 0.3:
         q = spring((t - card["t0"]) / 0.8)
         a = 1 - ease((t - card["t1"]) / 0.3) if t > card["t1"] else 1
-        place(can, end_card(card, t), 540, card.get("cy", 900), scale=0.5 + 0.5 * q, alpha=min(1, q * 1.5) * a)
+        sc = card.get("scale", 1.0)
+        place(can, end_card(card, t), 540, card.get("cy", 900), scale=sc * (0.5 + 0.5 * q), alpha=min(1, q * 1.5) * a)
     return can.convert("RGB")
 
 
