@@ -100,7 +100,27 @@ def shatter(t0, t1, text, t=None, y=None, size=None, glass=True):
     return dict(k="shatter", t0=t0, t1=t1, text=text, t=t0 if t is None else t, y=y, size=size, glass=glass)
 
 
-spec = dict(stack=stack, tile=tile, shatter=shatter, gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
+def emo(t0, t1, text, t=None, icon=None, y=None, size=None, col=None, stretch=True):
+    """21 (@iaz.199 «شريت بيت 🏠»): bold yellow Lalezar word with a dark-amber outline, pops in with a kashida stretch that
+    pulls tight; an emoji / PNG icon bounces in above it and floats. icon = "🏠" (Noto emoji) or a PNG path."""
+    return dict(k="emo", t0=t0, t1=t1, text=text, t=t0 if t is None else t, icon=icon, y=y, size=size, col=col, stretch=stretch)
+def echo(t0, t1, text, t=None, y=None, size=None, col=None):
+    """22 («STEP 1»): big white word, two hollow outline copies slide out above + below it like an echo"""
+    return dict(k="echo", t0=t0, t1=t1, text=text, t=t0 if t is None else t, y=y, size=size, col=col)
+def hero(t0, t1, num, t=None, top=None, bot=None, y=None, size=None, col=None):
+    """23 («قطعة 24 بروستد»): huge red number lands first, then the words assemble around it — top=(text, t) slides in
+    from the right over its upper half, bot=(text, t) from the left under its lower half"""
+    return dict(k="hero", t0=t0, t1=t1, num=num, t=t0 if t is None else t, top=top, bot=bot, y=y, size=size, col=col)
+def hl(t0, t1, *rows, y=None, size=None):
+    """24 («وصل لكم / يا أهل الشمال»): small white lines, words fade-rise in as spoken; a word given a colour
+    ("الشمال", t, (r,g,b)) glows in it. rows = [("كلمة", t), ("كلمة", t, col)], ..."""
+    return dict(k="hl", t0=t0, t1=t1, rows=rows, y=y, size=size)
+def cnt(t0, t1, num, t=None, dur=0.9, y=None, size=None, label=None):
+    """25 (1178 / 744): big white serif number counting up from 0 in dur seconds; label=(text, t) small line under it"""
+    return dict(k="cnt", t0=t0, t1=t1, num=num, t=t0 if t is None else t, dur=dur, y=y, size=size, label=label)
+
+
+spec = dict(emo=emo, echo=echo, hero=hero, hl=hl, cnt=cnt, stack=stack, tile=tile, shatter=shatter, gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
 _src = open(SPEC, encoding="utf-8").read()
 exec("\n".join(l for l in _src.splitlines() if re.match(r"^[A-Z_0-9]+ *=", l) and not l.startswith("EV")), spec)
 COLOR = tuple(spec.get("COLOR", (245, 170, 20)))      # duo English word
@@ -305,6 +325,49 @@ def pc_img(num, size, strike=0.0, label=None):
     return out
 
 STACK_SIZE = spec.get("STACK_SIZE", 150); STACK_Y = spec.get("STACK_Y", 520)
+EMO_COL = tuple(spec.get("EMO_COL", (255, 214, 0))); EMO_OL = tuple(spec.get("EMO_OL", (125, 55, 0))); EMO_SIZE = spec.get("EMO_SIZE", 130); EMO_Y = spec.get("EMO_Y", 1300)
+ECHO_SIZE = spec.get("ECHO_SIZE", 190); ECHO_Y = spec.get("ECHO_Y", 900)
+HERO_COL = tuple(spec.get("HERO_COL", (235, 30, 35))); HERO_SIZE = spec.get("HERO_SIZE", 260); HERO_Y = spec.get("HERO_Y", 520); HERO_WORD = spec.get("HERO_WORD", 120)
+HL_SIZE = spec.get("HL_SIZE", 64); HL_Y = spec.get("HL_Y", 1180); HL_COL = tuple(spec.get("HL_COL", (240, 30, 40)))
+CNT_SIZE = spec.get("CNT_SIZE", 230); CNT_Y = spec.get("CNT_Y", 900)
+_EMOJI = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
+
+
+def emoji_img(icon, w):
+    """an emoji character (Noto Color Emoji, drawn at its bitmap size 109 then scaled) or a PNG path, w px wide, soft shadow"""
+    if os.path.exists(str(icon)):
+        im = Image.open(icon).convert("RGBA")
+    else:
+        f = ImageFont.truetype(_EMOJI, 109); im = Image.new("RGBA", (160, 160), (0, 0, 0, 0))
+        ImageDraw.Draw(im).text((80, 80), icon, font=f, embedded_color=True, anchor="mm"); im = im.crop(im.getbbox())
+    im = im.resize((w, max(1, int(im.height * w / im.width))), Image.LANCZOS)
+    pad = 24; out = Image.new("RGBA", (im.width + 2 * pad, im.height + 2 * pad), (0, 0, 0, 0))
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 255)); sh.putalpha(im.split()[3].point(lambda v: v * 110 // 255))
+    tmp = Image.new("RGBA", out.size, (0, 0, 0, 0)); tmp.alpha_composite(sh, (pad, pad + 8))
+    out.alpha_composite(tmp.filter(ImageFilter.GaussianBlur(8))); out.alpha_composite(im, (pad, pad))
+    return out
+
+
+def kashida(text, n):
+    """insert n tatweels after the first letter of each word that can join forward (Arabic stretch look)"""
+    if n <= 0: return text
+    out = []
+    for wd in text.split(" "):
+        for i, ch in enumerate(wd[:-1]):
+            if re.match(r"[؀-ۿ]", ch) and ch not in NONJOIN and re.match(r"[؀-ۿ]", wd[i + 1]):
+                wd = wd[:i + 1] + "ـ" * n + wd[i + 1:]; break
+        out.append(wd)
+    return " ".join(out)
+
+
+def hollow(m, w=4):
+    """outline-only version of a text mask"""
+    a = np.asarray(m.filter(ImageFilter.MaxFilter(2 * w + 1))).astype(np.int16) - np.asarray(m.filter(ImageFilter.MinFilter(3))).astype(np.int16)
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def ar_or(text):
+    return F_BIG_AR if re.search(r"[؀-ۿ]", text) else F_NUM
 GOLD_A = tuple(spec.get("GOLD_A", (255, 236, 160))); GOLD_B = tuple(spec.get("GOLD_B", (232, 165, 40))); SHATTER_SIZE = spec.get("SHATTER_SIZE", 260); SHATTER_Y = spec.get("SHATTER_Y", 900)
 WHIP = spec.get("WHIP", [])   # [t, ...] zoom-blur whip transitions centred on t (put them on shot cuts)
 
@@ -1015,6 +1078,96 @@ def draw(c, t, e):
                         tone = int(225 + 30 * s_["sh"])
                         d_.polygon(poly, fill=(tone, tone, 255, int(al * 0.6)), outline=(255, 255, 255, al))
             c.alpha_composite(ov)
+    elif k == "emo":
+        sz = e["size"] or EMO_SIZE; y = e["y"] or EMO_Y; colr = tuple(e["col"]) if e["col"] else EMO_COL
+        dt = t - e["t"]
+        if dt >= 0:
+            n = max(0, 3 - int(dt / 0.09)) if e["stretch"] else 0
+            txt = kashida(e["text"], n)
+            sp = sprite(("emo", txt, sz, colr), lambda: outlined(fitted(txt, F_BIG_AR, sz, 900), (colr, EMO_OL), stroke=9))
+            q_ = dt / 0.28
+            sc_ = 0.5 + 0.5 * ease(q_) + (0.08 * np.sin((dt - 0.28) * 16) * np.exp(-(dt - 0.28) * 7) if q_ > 1 else 0)
+            put(c, sp, W / 2, y, min(1, q_ * 2.5) * fa, sc_)
+            if e["icon"]:
+                isp = sprite(("emoi", e["icon"], int(sz * 1.25)), lambda: emoji_img(e["icon"], int(sz * 1.25)))
+                di = dt - 0.12
+                if di >= 0:
+                    qi = di / 0.35; si = 0.2 + 0.8 * ease(qi) + (0.18 * np.sin(min(qi, 1) * np.pi) if qi < 1 else 0)
+                    put(c, isp, W / 2, y - sz * 1.15 + 8 * np.sin(di * 3.2), min(1, qi * 3) * fa, si)
+    elif k == "echo":
+        sz = e["size"] or ECHO_SIZE; y = e["y"] or ECHO_Y; colr = tuple(e["col"]) if e["col"] else (255, 255, 255)
+        m = sprite(("echom", e["text"], sz), lambda: fitted(e["text"], ar_or(e["text"]), sz, 940))
+        sp = sprite(("echo", e["text"], sz, colr), lambda: shadowed(m, colr, sh=170, blur=14, dy=6))
+        hm = sprite(("echoh", e["text"], sz), lambda: hollow(m, 3))
+        def _ghost():
+            g = Image.new("RGBA", hm.size, colr + (255,)); g.putalpha(hm); return g
+        gsp = sprite(("echog", e["text"], sz, colr), _ghost)
+        dt = t - e["t"]
+        if dt >= 0:
+            q_ = ease(dt / 0.35); hgt = m.height - 70
+            for sgn in (-1, 1):
+                put(c, gsp, W / 2, y + sgn * hgt * 0.92 * q_, min(1, dt / 0.15) * 0.75 * fa, 1.0)
+            pb = dt / 0.22
+            if pb < 1:
+                bl = int(round((1 - ease(pb)) * 4)) * 3
+                spb = sprite(("echob", e["text"], sz, bl), lambda: sp.filter(ImageFilter.GaussianBlur(bl))) if bl else sp
+                put(c, spb, W / 2, y, min(1, pb * 2) * fa, 1.15 - 0.15 * ease(pb))
+            else:
+                put(c, sp, W / 2, y, fa, 1.0)
+    elif k == "hero":
+        sz = e["size"] or HERO_SIZE; y = e["y"] or HERO_Y; colr = tuple(e["col"]) if e["col"] else HERO_COL
+        nsp = sprite(("heron", e["num"], sz, colr), lambda: outlined(mask(e["num"], F_NUM(sz)), (colr, (255, 255, 255)), stroke=6))
+        dt = t - e["t"]
+        if dt >= 0:
+            q_ = dt / 0.25
+            put(c, nsp, W / 2, y, min(1, q_ * 2) * fa, 1.6 - 0.6 * ease(q_))
+        nw, nh = nsp.width - 80, nsp.height - 80
+        for side in ("top", "bot"):
+            wd = e.get(side)
+            if not wd: continue
+            txt, tw = wd[0], wd[1]
+            wsp = sprite(("herow", txt, HERO_WORD), lambda txt=txt: outlined(fitted(txt, F_BIG_AR, HERO_WORD, 700), ((255, 255, 255), (25, 20, 20)), stroke=8))
+            d2 = t - tw
+            if d2 < 0: continue
+            p = ease(d2 / 0.3); ww = wsp.width
+            if side == "top":
+                cx = W / 2 + nw * 0.15 + ww / 2 - 60 + 220 * (1 - p); cy = y - nh * 0.28
+            else:
+                cx = W / 2 - nw * 0.15 - ww / 2 + 60 - 220 * (1 - p); cy = y + nh * 0.30
+            cx = min(max(cx, ww / 2 + 10), W - ww / 2 - 10)
+            put(c, wsp, cx, cy, min(1, d2 / 0.15) * fa, 1.0)
+    elif k == "hl":
+        sz = e["size"] or HL_SIZE; y = e["y"] or HL_Y
+        for ri, row in enumerate(e["rows"]):
+            sps = []
+            for wd in row:
+                txt, tw = wd[0], wd[1]; colr = tuple(wd[2]) if len(wd) > 2 and wd[2] else None
+                if colr:
+                    sp = sprite(("hlc", txt, sz, colr), lambda txt=txt, colr=colr: glow(mask(txt, F_AR(sz)), colr, core_mix=0.15))
+                else:
+                    sp = sprite(("hlw", txt, sz), lambda txt=txt: shadowed(mask(txt, F_AR(sz)), (255, 255, 255), sh=210, blur=12, dy=5))
+                pd = 60 if colr else 40
+                sps.append((sp, tw, sp.width - 2 * pd))
+            gap = int(sz * 0.28); tot = sum(w_ for _, _, w_ in sps) + gap * (len(sps) - 1)
+            x = W / 2 + tot / 2; yy = y + ri * sz * 1.35
+            for sp, tw, w_ in sps:
+                cx = x - w_ / 2; x -= w_ + gap
+                d2 = t - tw
+                if d2 >= 0:
+                    p = ease(d2 / 0.25); put(c, sp, cx, yy + 18 * (1 - p), min(1, d2 / 0.18) * fa, 1.0)
+    elif k == "cnt":
+        sz = e["size"] or CNT_SIZE; y = e["y"] or CNT_Y
+        dt = t - e["t"]
+        if dt >= 0:
+            tgt = int(str(e["num"]).replace(",", "")); p = min(1.0, dt / e["dur"])
+            v = int(round(tgt * (1 - (1 - p) ** 3)))
+            sp = sprite(("cnt", v, sz), lambda: shadowed(mask(str(v), F_SERIF(sz)), (255, 255, 255), sh=200, blur=16, dy=8))
+            put(c, sp, W / 2, y, min(1, dt / 0.15) * fa, 1.0 + (0.06 * np.sin((dt - e["dur"]) * 14) * np.exp(-(dt - e["dur"]) * 6) if p >= 1 else 0))
+            if e["label"]:
+                txt, tl = e["label"]
+                if t >= tl:
+                    lsp = sprite(("cntl", txt), lambda: shadowed(fitted(txt, F_AR, 70, 900), (255, 255, 255), sh=200, blur=12, dy=5))
+                    put(c, lsp, W / 2, y + sz * 0.72, min(1, (t - tl) / 0.2) * fa, 1.0)
     elif k == "serif":
         y = e["y"] or 1480
         sp = sprite(("sf", e["text"]), lambda: shadowed(fitted(e["text"], F_SERIF, 120), (255, 255, 255), sh=140))
