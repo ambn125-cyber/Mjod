@@ -235,7 +235,11 @@ def apply(im, t, pm_get):
             pm = pm_get(); amt = e.get("amount", 0.25); p = (dt / dur)
             bb = pm.point(lambda v: 255 if v > 128 else 0).getbbox() or (0, 0, W, H)
             cx, cy = (bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2
-            bgz = scaled_about(im, 1 + amt * p if amt > 0 else 1 / (1 - amt * p), cx, cy)
+            import cv2   # fill the person out of the room first, else the zoomed room shows a bigger ghost copy of them
+            sm = np.asarray(pm.resize((W // 4, H // 4)).point(lambda v: 255 if v > 40 else 0).filter(ImageFilter.MaxFilter(9)))
+            room = cv2.inpaint(np.asarray(im.resize((W // 4, H // 4))), sm, 7, cv2.INPAINT_TELEA)
+            room = Image.composite(Image.fromarray(room).resize((W, H), Image.BILINEAR), im, Image.fromarray(sm).resize((W, H)).filter(ImageFilter.GaussianBlur(6)))
+            bgz = scaled_about(room, 1 + amt * p if amt > 0 else 1 / (1 - amt * p), cx, cy)
             im = Image.composite(im, bgz, pm)
         elif k == "window":
             sc = 1 - (1 - e.get("scale", 0.62)) * fin * (fout if e.get("back", True) else 1)
