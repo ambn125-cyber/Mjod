@@ -17,6 +17,7 @@ captioned and edited. Everything below was learned over many deliveries — foll
 ## Standing rules for every video
 - Captions **straight** (never tilted/rotated).
 - **No sound effects** unless asked.
+- When a video needs a sound effect, source it from **Openverse** (user asked, Dec 2026): `curl -s "https://api.openverse.org/v1/audio/?q=<term>&license_type=commercial&page_size=20"` → pick the best match (prefer `license` cc0; cc-by needs a credit line), download its `url` (freesound previews) into `kit/sfx/ov_<name>.mp3`, note title/creator/licence in `kit/sfx/CREDITS.md`, mix with `kit/tools/sfx_real.py`.
 - Captions must **never cover faces or the product** being shown, and must stay **inside the frame**
   (`_fit` shrinks anything wider than ~940px).
 - Respect TikTok/Snap safe areas: keep text roughly between y≈330 and y≈1550 on a 1080×1920 canvas;
