@@ -415,7 +415,12 @@ MAD_COL = tuple(spec.get("MAD_COL", (255, 255, 255))); MAD_OL = tuple(spec.get("
 MAD_FONTS = {"badeen": "BadeenDisplay-Regular.ttf", "kufam": "Kufam.ttf", "alexandria": "Alexandria.ttf", "lemonada": "Lemonada.ttf",
              "rubik": "Rubik.ttf", "mada": "Mada.ttf", "reem": "ReemKufiFun.ttf", "marhey": "Marhey.ttf", "changa": "Changa.ttf",
              "lalezar": "Lalezar-Regular.ttf", "zain": "Zain-Black.ttf", "ruqaa": "ArefRuqaa-Bold.ttf", "noto_kufi": "NotoKufiArabic.ttf",
-             "playpen": "PlaypenSansArabic.ttf", "bebas": "BebasNeue.ttf", "anton": "Anton.ttf", "oswald": "Oswald.ttf", "baloo": "BalooBhaijaan2.ttf", "handjet": "Handjet.ttf", "tajawal": "Tajawal-Black.ttf", "amiri": "Amiri-Bold.ttf", "messiri": "ElMessiri.ttf", "naskh": "NotoNaskh.ttf", "cairo": "Cairo.ttf"}
+             "playpen": "PlaypenSansArabic.ttf", "bebas": "BebasNeue.ttf", "anton": "Anton.ttf", "oswald": "Oswald.ttf", "baloo": "BalooBhaijaan2.ttf", "handjet": "Handjet.ttf", "tajawal": "Tajawal-Black.ttf", "amiri": "Amiri-Bold.ttf", "messiri": "ElMessiri.ttf", "naskh": "NotoNaskh.ttf", "cairo": "Cairo.ttf",
+             "plex": "IBMPlexSansArabic-Bold.ttf", "markazi": "MarkaziText-Bold.ttf", "almarai": "Almarai-ExtraBold.ttf", "droidkufi": "DroidArabicKufi-Bold.ttf",
+             # local-only (licence forbids re-hosting; kit/fonts_local is gitignored — re-download from the official site in a new session)
+             "thmanyah": "../fonts_local/ThmanyahSans-Black.otf", "thmanyah_serif": "../fonts_local/ThmanyahSerifDisplay-Black.otf", "thmanyah_text": "../fonts_local/ThmanyahSerifText-Bold.otf",
+             "cooper": "../fonts_local/CooperArabic.ttf", "momken": "../fonts_local/Momken.ttf", "lama": "../fonts_local/LamaSans-Bold.ttf", "saudi": "../fonts_local/Saudi.otf",
+             "camel": "../fonts_local/YearOfTheCamel-Bold.otf", "handicrafts": "../fonts_local/YearOfHandicrafts-Bold.otf", "poetry": "../fonts_local/ArabicPoetry.otf"}
 
 
 def sticker_img(img, w, border=True):
