@@ -42,6 +42,7 @@ captioned and edited. Everything below was learned over many deliveries — foll
 3. Send `<name>_share.mp4` with SendUserFile (display=render).
 4. Give the HQ link: `https://github.com/ambn125-cyber/Mjod/raw/<branch>/<name>_HQ.mp4`
 5. List any uncertain words/names.
+6. Use `kit/tools/deliver.py` for steps 1 (loudness −14 LUFS), run `qc.py` before it, and add the post caption (`kit/POST_CAPTION.md`).
 
 ## Pipeline (scripts in `kit/tools`, fonts in `kit/fonts`, logos in `kit/brands/<client>/`)
 ```bash
@@ -228,6 +229,12 @@ Disliked: the kashida "Zinco" style (`render_zn.py`) — don't offer it again. A
 - **Face detection** `AUTO_FACE` now uses YuNet (`kit/models/face_detection_yunet_2023mar.onnx`, OpenCV DNN) — far fewer false hits than Haar; falls back to Haar if the model is missing; faces < 45 px ignored.
 - **Cover** `kit/tools/cover.py video.mp4 out.png cfg.json` (cfg: title / top / sub pill / col / ol / logo / y / t) — picks the sharpest frame with a face if no `t`, keeps text off the face, writes `out_grid.png` = the 3:4 profile-grid crop to check. Example `kit/brands/thirdeye/cover.json` → `thirdeye_cover.png`.
 - **Draft spec** `kit/tools/draft_spec.py tr.txt out_spec.py [cfg.json]` (style 13 or 9; cfg fix / keys / col / y / skip): groups the transcript into captions at pauses, prices + units become the big coloured line with the words before as the top line. Then delete filler (key points only), fix names/prices, set y per shot.
+- **Faster transcription**: `transcribe.py` now defaults to `turbo` (large-v3-turbo, ~1 min per minute of audio, same text on the Third Eye test); pass `large-v3` as 3rd arg for very noisy audio.
+- **QC before delivery** `kit/tools/qc.py final.mp4 source.mp4 report.png [--step 0.5] [--skip A-B]`: overlay = |final − aligned source| (ORB alignment undoes ZOOM), YuNet faces in the source, flags overlays on a face / under the TikTok button column / bottom caption bar / outside the frame, writes a contact sheet; full-frame effects (crack, whip, glass panel) are skipped. Look at the sheet, fix, then deliver.
+- **Deliver** `kit/tools/deliver.py final.mp4 <name>`: two-pass loudnorm to −14 LUFS / TP −1.5 (our renders were −7 LUFS = too loud) + HQ / share with the CLAUDE.md bitrates (auto >2 min), prints the HQ link. Use it for every delivery from now on.
+- **Short version** `kit/tools/short_cut.py final.mp4 tr.txt out.mp4 [--target 18] [--keep i,..] [--drop i,..]`: hook + price/offer sentences + last sentence (location), cut at sentence ends; cut from the version WITHOUT music, then run music_bed on the short (music jumps at cuts otherwise). Example `thirdeye_short_*` (18 s).
+- **Grade presets** `kit/tools/grade.py in out <food|luxury|clinic|night|store|vivid> [strength] [--preview t]` on the SOURCE before captions.
+- **Post caption** with every delivery: rules in `kit/POST_CAPTION.md` (dialect, offer, 📍 place, call to action, #إعلان on paid ads, 6–9 hashtags, code block).
 
 ## Audio clean-up (user asks «عزل وصفّيه» / noisy voice)
 - `ffmpeg -i src -vn -af "highpass=f=80,arnndn=m=kit/tools/rnnoise_sh.rnnn:mix=0.9,afftdn=nf=-30,equalizer=f=3500:t=q:w=1:g=2,loudnorm=I=-14:TP=-1.5:LRA=11" -ar 48000 -c:a aac -b:a 192k clean.m4a`, then mux it over the rendered video (`-map 0:v -map 1:a`). RNNoise model from GregorR/rnnoise-models (sh). Stars Smile: noise floor −59 → −75 dB, loudness −7.6 → −14 LUFS.
