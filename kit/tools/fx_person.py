@@ -403,7 +403,14 @@ def apply(im, t, pm_get):
             back = Image.new("RGBA", (W, H), (0, 0, 0, 0)); front = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             imgs = e["imgs"]
             for i, pth in enumerate(imgs):
-                card = cache(("oc", pth, e.get("w", 230)), lambda pth=pth: rounded(Image.open(os.path.join(CFG_DIR, pth)).convert("RGB").resize((e.get("w", 230), int(e.get("w", 230) * Image.open(os.path.join(CFG_DIR, pth)).height / Image.open(os.path.join(CFG_DIR, pth)).width))), 22))
+                def _oc(pth=pth):
+                    src = Image.open(os.path.join(CFG_DIR, pth)); w_ = e.get("w", 230); sz = (w_, int(w_ * src.height / src.width))
+                    if src.mode == "RGBA" and src.getextrema()[3][0] < 250:   # transparent cut-out: keep its shape + soft shadow
+                        cut = src.resize(sz, Image.LANCZOS); sh = Image.new("RGBA", (sz[0] + 40, sz[1] + 40), (0, 0, 0, 0))
+                        a = Image.new("L", sh.size, 0); a.paste(cut.getchannel("A").point(lambda v: int(v * 0.55)), (20, 28)); a = a.filter(ImageFilter.GaussianBlur(10))
+                        sh = Image.new("RGBA", sh.size, (0, 0, 0, 0)); sh.putalpha(a); sh.alpha_composite(cut, (20, 20)); return sh
+                    return rounded(src.convert("RGB").resize(sz), 22)
+                card = cache(("oc", pth, e.get("w", 230)), _oc)
                 a = dt * e.get("speed", 1.6) + i * 2 * math.pi / len(imgs)
                 x = cx + e.get("rx", 380) * math.cos(a); y = cy + e.get("ry", 120) * math.sin(a); depth = math.sin(a)
                 put(front if depth > 0 else back, card, x, y, fin * fout, 0.75 + 0.25 * depth)
