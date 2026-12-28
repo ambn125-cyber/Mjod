@@ -670,12 +670,23 @@ exec(_src, spec)
 EV = spec["EV"]
 if AUTO_FACE:   # move style-13 pops that would sit on a face
     import cv2
-    _cas = [cv2.CascadeClassifier(cv2.data.haarcascades + n) for n in ("haarcascade_frontalface_default.xml", "haarcascade_profileface.xml")]
+    _yn = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models", "face_detection_yunet_2023mar.onnx")
+    _det = cv2.FaceDetectorYN.create(_yn, "", (W // 2, H // 2), 0.75, 0.3, 50) if os.path.exists(_yn) and hasattr(cv2, "FaceDetectorYN") else None
+    _cas = [] if _det else [cv2.CascadeClassifier(cv2.data.haarcascades + n) for n in ("haarcascade_frontalface_default.xml", "haarcascade_profileface.xml")]
+    print("face detector:", "YuNet" if _det else "Haar", file=sys.stderr)
     _cap = cv2.VideoCapture(SRC)
-    def _faces(tt):
+    def _faces(tt):   # YuNet (DNN, kit/models) — far fewer false hits than Haar; head band padded for the shemagh/ghutra
         _cap.set(cv2.CAP_PROP_POS_MSEC, max(0.0, tt - T0) * 1000); ok, fr = _cap.read()
         if not ok: return []
-        fr = cv2.resize(fr, (W, H)); g = cv2.cvtColor(fr, cv2.COLOR_BGR2GRAY); out = []
+        fr = cv2.resize(fr, (W, H)); out = []
+        if _det:
+            _, ff = _det.detect(cv2.resize(fr, (W // 2, H // 2)))
+            for f in (ff if ff is not None else []):
+                y_, h = f[1] * 2, f[3] * 2
+                if h < 45: continue   # far-away faces in the background
+                out.append((y_ - 0.6 * h, y_ + h * 1.25))
+            return out
+        g = cv2.cvtColor(fr, cv2.COLOR_BGR2GRAY)
         for cc in _cas:
             for (x, y_, w, h) in cc.detectMultiScale(g, 1.1, 7, minSize=(90, 90)): out.append((y_ - 40, y_ + h + 60))
         return out

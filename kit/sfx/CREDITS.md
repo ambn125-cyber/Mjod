@@ -3,3 +3,9 @@
 - es_boom.wav (boom/deep), es_shimmer.wav (shine/air) — earshot, same terms
 
 - es_glass.wav, es_tick.wav — made with earshot (glass/break, tick) for the Third Eye v9 crack hook and number counters; own render, no licence needed.
+
+## Music (kit/music/mk_*.mp3) — Mixkit Stock Music Free License (free for commercial use, no credit needed; mixkit.co/license/#musicFree)
+mood_name ← Mixkit track id: hype_feeling_happy 1076, hype_smile 801, hype_motivating_mornings 480, hype_pop_track03 474, hype_uplifting_bass 470,
+luxury_hazy_after_hours 1167, luxury_deep_urban 371, calm_lofi04 105, calm_minimal_emotion 720, sport_highlights 676, sport_epical_drums01 601,
+sport_training 50, cinematic_skyline 680, cinematic_possible_dreams 168, cinematic_the_journey 80, arabic_feast_from_the_east 1104,
+arabic_lazy_camel 701, kids_playground_fun 91, kids_swings_and_slides 1057.
