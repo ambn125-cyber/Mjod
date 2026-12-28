@@ -61,4 +61,12 @@ for o in (t, L, cam):
 for fc in t.animation_data.action.fcurves:
     if fc.data_path == "location":
         fc.keyframe_points[0].interpolation = "QUAD"; fc.keyframe_points[0].easing = "EASE_IN"
+import os
+if os.environ.get("TRANSP"):
+    sc.render.film_transparent = True; sc.render.image_settings.color_mode = "RGBA"
+    for o in bpy.data.objects:
+        if o.type == "MESH" and o.name.startswith("Plane") and o is not L:
+            if abs(o.location.z + 2.6) < 0.01: o.is_shadow_catcher = True
+            else: o.hide_render = True
+if os.environ.get("NOLOGO"): L.hide_render = True
 bpy.ops.render.render(animation=True)
