@@ -119,6 +119,16 @@ def glitch(t0, t1, text, t=None, y=480, size=170, col=(40, 150, 200), font=None,
     type=False shows the whole word at once, sub=("طلعوا قبل الثانية 6", t) small white line under it,
     bar=0.12 a thin «طول المقطع» timeline with a red marker at that fraction (shows WHEN the hook lands)"""
     return dict(k="glitch", t0=t0, t1=t1, text=text, t=t0 if t is None else t, y=y, size=size, col=col, font=font, sub=sub, bar=bar, slices=slices, type=type)
+def frost(t0, t1, top=True, sides=True):   # frozen screen: icicles hang from the top edge + frosty side vignette (list it first)
+    return dict(k="frost", t0=t0, t1=t1, top=top, sides=sides)
+def ice(t0, t1, text, t=None, y=None, size=150, top=None):   # word sitting on a frosted ice block (icy blue glass + highlight)
+    return dict(k="ice", t0=t0, t1=t1, text=text, t=t if t is not None else t0, y=y or 640, size=size, top=top)
+def thermo(t0, t1, t=None, frm=20, to=-10, cx=760, cy=520, h=300, dur=1.2, warm=False, snow=True):   # animated thermometer: mercury slides frm→to, «-10°» reads beside it, snowflakes / a warm drop
+    return dict(k="thermo", t0=t0, t1=t1, t=t if t is not None else t0, frm=frm, to=to, cx=cx, cy=cy, h=h, dur=dur, warm=warm, snow=snow)
+def swatch(t0, t1, items, cy=480, w=120, gap=24, shape="tee", hi=None):   # row of shirt icons pop in as each colour is said: items=[((r,g,b),t),..]; hi=(index,t) orange ring on one
+    return dict(k="swatch", t0=t0, t1=t1, items=items, cy=cy, w=w, gap=gap, shape=shape, hi=hi)
+def level(t0, t1, text, t=None, n=1, of=4, num=None, y=420, col=(255, 190, 40), edge=(240, 110, 30), font=None):   # product-type label: number above, dark glass pill with gold text, level dots filling n of «of»
+    return dict(k="level", t0=t0, t1=t1, text=text, t=t if t is not None else t0, n=n, of=of, num=num, y=y, col=col, edge=edge, font=font)
 def snow(t0, t1, n=140, col=(255, 255, 255), size=1.0, wind=40):
     """25 (@iaz.199 winter mall reel): soft snow falling over the whole shot (near flakes big + blurred, far ones small)"""
     return dict(k="snow", t0=t0, t1=t1, n=n, col=col, size=size, wind=wind)
@@ -199,7 +209,7 @@ def cta(t0, t1, line, box, t=None, y=1250, accent=(35, 70, 245), arrow=True):
     return dict(k="cta", t0=t0, t1=t1, line=line, box=box, t=t0 if t is None else t, y=y, accent=accent, arrow=arrow)
 
 
-spec = dict(tiles=tiles, comment=comment, search=search, cardwall=cardwall, paper=paper, typer=typer, step=step, stat=stat, cta=cta, snow=snow, mark=mark, ring=ring, bokeh=bokeh, title=title, ex=ex, burst=burst, menu=menu, glitch=glitch, mad=mad, emo=emo, echo=echo, hero=hero, hl=hl, cnt=cnt, stack=stack, tile=tile, shatter=shatter, gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
+spec = dict(frost=frost, ice=ice, thermo=thermo, swatch=swatch, level=level, tiles=tiles, comment=comment, search=search, cardwall=cardwall, paper=paper, typer=typer, step=step, stat=stat, cta=cta, snow=snow, mark=mark, ring=ring, bokeh=bokeh, title=title, ex=ex, burst=burst, menu=menu, glitch=glitch, mad=mad, emo=emo, echo=echo, hero=hero, hl=hl, cnt=cnt, stack=stack, tile=tile, shatter=shatter, gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
 _src = open(SPEC, encoding="utf-8").read()
 exec("\n".join(l for l in _src.splitlines() if re.match(r"^[A-Z_0-9]+ *=", l) and not l.startswith("EV")), spec)
 COLOR = tuple(spec.get("COLOR", (245, 170, 20)))      # duo English word
@@ -855,6 +865,26 @@ def _statcard(num, label, acc):
     out.alpha_composite(nt, (150, int(150 - nm.height / 2))); return out
 
 
+def _tee(colr, w, shape="tee"):
+    """flat shirt icon (tee / polo / long / vest) in one colour, white edge + soft shadow"""
+    h = int(w * 0.95); im = Image.new("RGBA", (w + 30, h + 30), (0, 0, 0, 0)); m = Image.new("L", (w, h), 0); d = ImageDraw.Draw(m)
+    sl = 0.98 if shape == "long" else 0.42
+    body = [(w * 0.3, 0), (w * 0.4, h * 0.06), (w * 0.6, h * 0.06), (w * 0.7, 0)]
+    if shape == "vest":
+        d.polygon([(w * 0.28, 0), (w * 0.38, 0), (w * 0.5, h * 0.2), (w * 0.62, 0), (w * 0.72, 0), (w * 0.78, h * 0.3), (w * 0.76, h), (w * 0.24, h), (w * 0.22, h * 0.3)], fill=255)
+    else:
+        d.polygon([(w * 0.3, 0), (0, h * 0.18), (w * 0.08 if shape != "long" else w * 0.02, h * sl), (w * 0.22, h * sl * 0.92), (w * 0.22, h), (w * 0.78, h), (w * 0.78, h * sl * 0.92), (w * 0.92 if shape != "long" else w * 0.98, h * sl), (w, h * 0.18), (w * 0.7, 0)], fill=255)
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 255)); sm = Image.new("L", im.size, 0); sm.paste(m, (15, 22)); sh.putalpha(sm.filter(ImageFilter.GaussianBlur(7)).point(lambda v: v * 100 // 255)); im.alpha_composite(sh)
+    edge = m.filter(ImageFilter.MaxFilter(7)); wl = Image.new("RGBA", (w, h), (255, 255, 255, 0)); wl.putalpha(edge); im.alpha_composite(wl, (15, 15))
+    fl = Image.new("RGBA", (w, h), colr + (0,)); fl.putalpha(m); im.alpha_composite(fl, (15, 15))
+    d2 = ImageDraw.Draw(im); lc = tuple(max(0, v - 60) for v in colr) + (255,)
+    if shape == "polo":
+        d2.polygon([(15 + w * 0.4, 15 + h * 0.04), (15 + w * 0.5, 15 + h * 0.2), (15 + w * 0.6, 15 + h * 0.04)], fill=lc); d2.line((15 + w * 0.5, 15 + h * 0.2, 15 + w * 0.5, 15 + h * 0.36), fill=lc, width=4)
+    elif shape != "vest":
+        d2.arc((15 + w * 0.36, 15 - h * 0.1, 15 + w * 0.64, 15 + h * 0.14), 0, 180, fill=lc, width=6)
+    return im
+
+
 def ease(p):
     p = min(max(p, 0.0), 1.0); return 1 - (1 - p) ** 3
 
@@ -1284,6 +1314,136 @@ def draw(c, t, e):
                 if di >= 0:
                     qi = di / 0.35; si = 0.2 + 0.8 * ease(qi) + (0.18 * np.sin(min(qi, 1) * np.pi) if qi < 1 else 0)
                     put(c, isp, W / 2, y - sz * 1.15 + 8 * np.sin(di * 3.2), min(1, qi * 3) * fa, si)
+    elif k == "frost":
+        a_ = fa * min(1, (t - e["t0"]) / 0.35)
+        fr = _CARDS.get("_frost")
+        if fr is None:
+            rng = np.random.default_rng(7); m_ = Image.new("L", (W, H), 0); d_ = ImageDraw.Draw(m_)
+            yy, xx = np.mgrid[0:H, 0:W]
+            vig = np.clip(1 - np.minimum(xx, W - 1 - xx) / 150.0, 0, 1) ** 1.6 * 230
+            noise = rng.random((H // 8, W // 8)); noise = np.asarray(Image.fromarray((noise * 255).astype(np.uint8)).resize((W, H), Image.BILINEAR), np.float32) / 255
+            side = Image.fromarray((vig * (0.55 + 0.45 * noise)).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3))
+            top = Image.new("L", (W, H), 0); dt_ = ImageDraw.Draw(top); dt_.rectangle((0, 0, W, 14), fill=235)
+            x = 0
+            while x < W:
+                wv = rng.uniform(26, 58); ln = rng.uniform(30, 120) * (1.6 if rng.random() < 0.25 else 1)
+                dt_.polygon([(x, 10), (x + wv, 10), (x + wv * rng.uniform(0.35, 0.65), 10 + ln)], fill=int(rng.uniform(205, 245))); x += wv * rng.uniform(0.7, 1.0)
+            top = top.filter(ImageFilter.GaussianBlur(1.2))
+            fr = (side, top); _CARDS["_frost"] = fr
+        side, top = fr
+        if e["sides"]:
+            ov = Image.new("RGBA", (W, H), (232, 244, 255, 255)); ov.putalpha(side.point(lambda v: int(v * a_))); c.alpha_composite(ov)
+        if e["top"]:
+            drop = int(-120 * (1 - ease(min(1, (t - e["t0"]) / 0.45))))
+            tl = Image.new("L", (W, H), 0); tl.paste(top, (0, drop))
+            ov = Image.new("RGBA", (W, H), (240, 250, 255, 255)); ov.putalpha(tl.point(lambda v: int(v * a_)))
+            sh = Image.new("RGBA", (W, H), (60, 110, 160, 255)); sh.putalpha(tl.filter(ImageFilter.GaussianBlur(6)).point(lambda v: int(v * 0.35 * a_)))
+            c.alpha_composite(sh, (0, 6)); c.alpha_composite(ov)
+    elif k == "ice":
+        dt = t - e["t"]
+        if dt >= 0:
+            def mk():
+                m = fitted(e["text"], F_BIG_AR, e["size"], 820); tw, th = m.size
+                bw_, bh_ = tw + 90, th + 40
+                blk = Image.new("RGBA", (bw_ + 40, bh_ + 40), (0, 0, 0, 0)); gm = Image.new("L", (bw_, bh_), 0)
+                ImageDraw.Draw(gm).rounded_rectangle((0, 0, bw_ - 1, bh_ - 1), radius=34, fill=255)
+                gy = np.linspace(0, 1, bh_)[:, None] * np.ones((1, bw_))
+                rgb = np.stack([150 + 60 * (1 - gy), 195 + 45 * (1 - gy), 235 + 20 * (1 - gy)], -1).astype(np.uint8)
+                g = Image.fromarray(rgb, "RGB").convert("RGBA"); g.putalpha(gm.point(lambda v: v * 215 // 255))
+                hl_ = Image.new("L", (bw_, bh_), 0); ImageDraw.Draw(hl_).rounded_rectangle((14, 8, bw_ - 14, bh_ * 0.42), radius=26, fill=110)
+                g.alpha_composite(Image.merge("RGBA", (Image.new("L", (bw_, bh_), 255),) * 3 + (Image.composite(hl_, Image.new("L", (bw_, bh_), 0), gm).filter(ImageFilter.GaussianBlur(4)),)))
+                rim = gm.filter(ImageFilter.FIND_EDGES).filter(ImageFilter.MaxFilter(5))
+                g.alpha_composite(Image.merge("RGBA", (Image.new("L", (bw_, bh_), 255),) * 3 + (rim,)))
+                shd = Image.new("RGBA", blk.size, (20, 50, 90, 0)); shd.putalpha(Image.new("L", blk.size, 0)); sm = Image.new("L", blk.size, 0); sm.paste(gm, (20, 30))
+                shd.putalpha(sm.filter(ImageFilter.GaussianBlur(12)).point(lambda v: v * 120 // 255)); blk.alpha_composite(shd)
+                blk.alpha_composite(g, (20, 20))
+                txt = outlined(m, ((255, 255, 255), (40, 95, 160)), stroke=7)
+                blk.alpha_composite(txt, ((blk.width - txt.width) // 2, (blk.height - txt.height) // 2 + 4))
+                return blk
+            sp = sprite(("ice", e["text"], e["size"]), mk)
+            q_ = dt / 0.3; sc_ = 0.6 + 0.4 * ease(q_) + (0.06 * np.sin((dt - 0.3) * 18) * np.exp(-(dt - 0.3) * 8) if q_ > 1 else 0)
+            put(c, sp, W / 2, e["y"], min(1, q_ * 2.5) * fa, sc_)
+            if e["top"]:
+                tsp = sprite(("icet", e["top"]), lambda: shadowed(fitted(e["top"], F_BIG_AR, 70, 700), (255, 255, 255)))
+                put(c, tsp, W / 2, e["y"] - sp.height / 2 - 20, min(1, q_ * 2.5) * fa)
+    elif k == "thermo":
+        dt = t - e["t"]
+        if dt >= 0:
+            h_ = e["h"]; tw_ = int(h_ * 0.2); bulb = int(h_ * 0.34); cx, cy = e["cx"], e["cy"]
+            q_ = dt / 0.3; sc_ = 0.3 + 0.7 * ease(q_) + (0.1 * np.sin((dt - 0.3) * 14) * np.exp(-(dt - 0.3) * 6) if q_ > 1 else 0)
+            p_ = ease(min(1, max(0, dt - 0.25) / e["dur"])); val = e["frm"] + (e["to"] - e["frm"]) * p_
+            lv = np.clip((val + 20) / 60, 0.04, 1)   # tube range -20…40
+            cw, ch = tw_ + 60, h_ + bulb + 40; sp = Image.new("RGBA", (cw, ch), (0, 0, 0, 0)); d_ = ImageDraw.Draw(sp)
+            x0 = (cw - tw_) // 2; by = ch - bulb // 2 - 20
+            sh = Image.new("RGBA", (cw, ch), (0, 0, 0, 0)); ds = ImageDraw.Draw(sh)
+            ds.rounded_rectangle((x0 - 6, 14, x0 + tw_ + 6, by), radius=tw_, fill=(0, 30, 60, 110)); ds.ellipse((cw / 2 - bulb / 2 - 6, by - bulb / 2 + 6, cw / 2 + bulb / 2 + 6, by + bulb / 2 + 12), fill=(0, 30, 60, 110))
+            sp.alpha_composite(sh.filter(ImageFilter.GaussianBlur(7)))
+            d_.rounded_rectangle((x0 - 6, 8, x0 + tw_ + 6, by), radius=tw_, fill=(255, 255, 255, 255)); d_.ellipse((cw / 2 - bulb / 2 - 6, by - bulb / 2 - 6, cw / 2 + bulb / 2 + 6, by + bulb / 2 + 6), fill=(255, 255, 255, 255))
+            mc = (110, 200, 245) if val <= 5 else (240, 70, 50)
+            top_y = by - (by - 30) * lv
+            d_.rounded_rectangle((x0 + 7, top_y, x0 + tw_ - 7, by), radius=tw_ // 2, fill=mc + (255,)); d_.ellipse((cw / 2 - bulb / 2 + 8, by - bulb / 2 + 8, cw / 2 + bulb / 2 - 8, by + bulb / 2 - 8), fill=mc + (255,))
+            for j in range(1, 6):
+                yy_ = 30 + (by - 40) * j / 6; d_.line((x0 + tw_ + 10, yy_, x0 + tw_ + 22, yy_), fill=(255, 255, 255, 230), width=4)
+            put(c, sp, cx, cy, min(1, q_ * 2.5) * fa, sc_)
+            if dt > 0.25:
+                lab = f"{int(round(val))}°"
+                lsp = outlined(fitted(lab, F_NUM, int(h_ * 0.36), 400), ((255, 255, 255), (30, 70, 120)), stroke=7)
+                lx = cx + cw * sc_ / 2 + lsp.width / 2 + 6
+                if lx + lsp.width / 2 > W - 20:
+                    lx = cx - cw * sc_ / 2 - lsp.width / 2 - 6
+                put(c, lsp, lx, cy - ch * 0.3, min(1, (dt - 0.25) * 4) * fa)
+            if e["snow"]:
+                fl = sprite(("thfl", int(h_ * 0.26)), lambda: emoji_img("❄️", int(h_ * 0.26)))
+                for j, (ox, oy, ph) in enumerate([(-0.9, -0.35, 0), (-1.05, 0.15, 1.7), (-0.7, 0.5, 3.1)]):
+                    dj = dt - 0.15 - j * 0.08
+                    if dj > 0:
+                        put(c, fl.rotate(np.degrees(np.sin(dj * 1.5 + ph)) * 0.4, resample=Image.BICUBIC), cx + ox * h_ * 0.55, cy + oy * h_ * 0.6 + 6 * np.sin(dj * 2.6 + ph), min(1, dj * 4) * fa, 0.6 + 0.4 * ease(min(1, dj / 0.3)))
+            if e["warm"]:
+                dw = dt - 0.25 - e["dur"] * 0.6
+                if dw > 0:
+                    wd = sprite(("thw", int(h_ * 0.3)), lambda: emoji_img("🔥", int(h_ * 0.3)))
+                    put(c, wd, cx + cw / 2 + 60, cy + h_ * 0.3 + 5 * np.sin(dw * 3), min(1, dw * 4) * fa, 0.4 + 0.6 * ease(min(1, dw / 0.35)))
+    elif k == "swatch":
+        n_ = len(e["items"]); w_ = e["w"]; tot = n_ * w_ + (n_ - 1) * e["gap"]; xs = [W / 2 + tot / 2 - w_ / 2 - i * (w_ + e["gap"]) for i in range(n_)]
+        for i, (colr, ti) in enumerate(e["items"]):
+            dj = t - ti
+            if dj < 0:
+                continue
+            sp = sprite(("sw", tuple(colr), w_, e["shape"]), lambda colr=colr: _tee(tuple(colr), w_, e["shape"]))
+            q_ = dj / 0.25; sc_ = 0.3 + 0.7 * ease(q_) + (0.12 * np.sin((dj - 0.25) * 16) * np.exp(-(dj - 0.25) * 7) if q_ > 1 else 0)
+            put(c, sp, xs[i], e["cy"] - 30 * (1 - ease(min(1, q_))), min(1, q_ * 3) * fa, sc_)
+        if e["hi"] and t >= e["hi"][1]:
+            i, th = e["hi"]; dh = t - th; q_ = ease(min(1, dh / 0.35)); ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d_ = ImageDraw.Draw(ov)
+            rx, ry = w_ * 0.42 * (0.5 + 0.5 * q_), w_ * 0.56 * (0.5 + 0.5 * q_)
+            d_.ellipse((xs[i] - rx, e["cy"] - w_ * 0.38 - ry * 0.35, xs[i] + rx, e["cy"] - w_ * 0.38 + ry * 0.35), outline=(245, 120, 30, int(255 * fa * q_)), width=8)
+            c.alpha_composite(ov)
+    elif k == "level":
+        dt = t - e["t"]
+        if dt >= 0:
+            def mk():
+                ff = heavy(e["font"]) if e["font"] else (F_BIG_AR if any("\u0600" <= ch <= "\u06ff" for ch in e["text"]) else (lambda s: font("BebasNeue.ttf", s)))
+                lines = e["text"].split("\n"); ms = [fitted(l, ff, 92, 700) for l in lines]
+                tw = max(m.width for m in ms); th = sum(m.height for m in ms) - 10 * (len(ms) - 1)
+                bw_, bh_ = tw + 80, th + 40; out = Image.new("RGBA", (bw_ + 30, bh_ + 150), (0, 0, 0, 0))
+                gm = Image.new("L", (bw_, bh_), 0); ImageDraw.Draw(gm).rounded_rectangle((0, 0, bw_ - 1, bh_ - 1), radius=30, fill=255)
+                sm = Image.new("L", out.size, 0); sm.paste(gm, (15, 70)); shd = Image.new("RGBA", out.size, (0, 0, 0, 255)); shd.putalpha(sm.filter(ImageFilter.GaussianBlur(12)).point(lambda v: v * 140 // 255)); out.alpha_composite(shd, (0, 6))
+                g = Image.new("RGBA", (bw_, bh_), (40, 34, 30, 0)); g.putalpha(gm.point(lambda v: v * 200 // 255)); out.alpha_composite(g, (15, 60))
+                rim = Image.new("RGBA", (bw_, bh_), tuple(e["edge"]) + (0,)); rm = Image.new("L", (bw_, bh_), 0); ImageDraw.Draw(rm).rounded_rectangle((0, 0, bw_ - 1, bh_ - 1), radius=30, outline=255, width=5); rim.putalpha(rm); out.alpha_composite(rim, (15, 60))
+                yy_ = 60 + 22
+                for m in ms:
+                    tx = outlined(m, (tuple(e["col"]), (60, 30, 5)), stroke=4); out.alpha_composite(tx, ((out.width - tx.width) // 2, yy_ - 8)); yy_ += m.height - 10
+                if e["num"]:
+                    nm = shadowed(fitted(e["num"], F_NUM, 46, 200), (255, 255, 255)); out.alpha_composite(nm, ((out.width - nm.width) // 2, 4))
+                return out
+            sp = sprite(("lvl", e["text"], e["num"]), mk)
+            q_ = dt / 0.3; sc_ = 0.6 + 0.4 * ease(q_) + (0.05 * np.sin((dt - 0.3) * 18) * np.exp(-(dt - 0.3) * 8) if q_ > 1 else 0)
+            put(c, sp, W / 2, e["y"], min(1, q_ * 2.5) * fa, sc_)
+            ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d_ = ImageDraw.Draw(ov); dw_, gp = 70, 16; tot = e["of"] * dw_ + (e["of"] - 1) * gp
+            by = e["y"] + sp.height * sc_ / 2 - 30
+            for j in range(e["of"]):
+                x_ = W / 2 + tot / 2 - dw_ - j * (dw_ + gp); on = j < e["n"] and dt > 0.3 + 0.12 * j
+                d_.rounded_rectangle((x_, by, x_ + dw_, by + 16), radius=8, fill=(tuple(e["col"]) if on else (255, 255, 255)) + (int((255 if on else 110) * fa * min(1, q_ * 2)),))
+            c.alpha_composite(ov)
     elif k == "snow":
         rng = np.random.default_rng(21); a_ = fa * min(1, (t - e["t0"]) / 0.4)
         far = Image.new("RGBA", (W, H), (0, 0, 0, 0)); near = Image.new("RGBA", (W, H), (0, 0, 0, 0))

@@ -52,3 +52,13 @@ Rules seen across the reels:
 - Rapid little pops on every icon tile of the 3×3 grid and the command list (26.5–28.3 s, one per tile, ≈ −20 dB) — `tile_pops.wav`.
 - No whooshes, no booms: calm explainer = clicks + bed only. The loud jingle at 35 s is TikTok's own outro, not part of the edit.
 - Our equivalents: `es_pop.wav` (−28) per tile, `es_tap`/click (−30) per typed word, `music_bed.py ... calm --level -26`.
+
+## @iaz.199 — Sayyar Thermal reel (Dec 2026, «ثيرمال سيار» 68 s) — refs `kit/sfx/ref/iaz_sayyar2_*.mp3`
+- 0–3.3 s: cold **wind howl** bed (≈ −25 dB) under the frozen screen (icicles + frosty edges, «هالبرد» on an ice block, thermometer + snowflakes); cuts dead when he walks into the warm store → `iaz_sayyar2_wind.mp3`. Ours: `mk_wind.mp3` −26, stop it on the cut.
+- 7.0–9.2 s: long **whoosh** riding the whip-blur transition into the next shot (≈ −20 dB) → `whip.mp3`. Ours: `mk_whoosh.mp3` / `es_whoosh.wav` −24.
+- 17–18 s: soft **pop/whoosh** as the orange keyword «الهينك» lands (−20) → `pop.mp3`.
+- 21.5 s: punchy **hit** when the «THERMAL BOLD» level label slams in (−16, the loudest edit sound) → `label_hit.mp3`; again softer at 24–26 s on the 3rd label + logo spin. Ours: `es_pop.wav` + a low boom at −22.
+- 45.5 / 47 s: quick **icon pops** on the shirt / moustache icons (−18) → `icon_pop*.mp3`. Ours: `es_pop.wav` −24, one per icon.
+- 60 s: mouse **click** on the globe icon («ادخلوا الموقع») (−24) → `click.mp3`. Ours: real-sfx vendor `double-click.mp3` −26.
+- 64–65.5 s: TikTok's own end jingle (not the editor's).
+- Rule: long silences between — SFX only on the visual moves (frame, whip, labels, icons, click), never under plain talking.
