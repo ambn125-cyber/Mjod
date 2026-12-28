@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Lalezar;src:url(../../../fonts/Lalezar-Regular.ttf)}
+@font-face{font-family:Tajawal;src:url(../../../fonts/Tajawal-Black.ttf);font-weight:900}
+@font-face{font-family:TajawalB;src:url(../../../fonts/Tajawal-ExtraBold.ttf)}
+:root{--red:rgb(228,32,42);--ink:#1d1a18;--paper:#fbf8f1}
+html,body{margin:0;width:760px;height:1240px;background:transparent}
+.r{position:absolute;inset:0 0 0 0;background:var(--paper);color:var(--ink);
+  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 22px) no-repeat,
+  radial-gradient(circle at 50% 0,transparent 11px,#000 12px) bottom/30px 22px repeat-x;
+  box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.top{height:16px;background:var(--red)}
+.logo{mix-blend-mode:multiply;display:block;width:520px;margin:22px auto 0}
+.shop{font:900 40px Tajawal;text-align:center;margin:-34px 0 0;letter-spacing:0}
+.dash{border:0;border-top:4px dashed #b9b2a6;margin:30px 56px}
+.row{display:flex;justify-content:space-between;align-items:baseline;margin:0 56px;font:44px TajawalB}
+.row b{font:900 46px Tajawal;color:var(--red)}
+.row+.row{margin-top:22px}
+.big{font:132px/1.05 Lalezar;color:var(--red);text-align:center;margin:8px 0 0}
+.sub{font:900 54px Tajawal;text-align:center;margin:6px 0 0}
+.thanks{font:40px TajawalB;text-align:center;color:#6d665c;margin:0}
+.bars{height:86px;margin:26px 120px 0;background:repeating-linear-gradient(90deg,var(--ink) 0 6px,transparent 6px 10px,var(--ink) 10px 13px,transparent 13px 21px,var(--ink) 21px 29px,transparent 29px 33px)}
+</style></head><body><div class="r">
+<div class="top"></div>
+<img class="logo" src="../logo.png">
+<p class="shop">هايبر ماركت · تبوك</p>
+<hr class="dash">
+<div class="row"><span>عروض نهاية السنة</span><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="rgb(228,32,42)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
+<div class="row"><span>استعداداً لرمضان</span><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="rgb(228,32,42)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
+<div class="row"><span>كل الأقسام</span><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="rgb(228,32,42)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
+<hr class="dash">
+<p class="big">وفّر أكثر</p>
+<p class="sub">عند رامز</p>
+<hr class="dash">
+<p class="thanks">شكراً لتسوقكم معنا</p>
+<div class="bars"></div>
+</div></body></html>
