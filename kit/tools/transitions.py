@@ -84,52 +84,55 @@ def glitch_frame(img, i, strength):
 
 
 _logo_cache = {}
-def logo_mask(path, w):
-    if path in _logo_cache: return _logo_cache[path]
+def logo_mask(path, ink=False):
+    """silhouette = the logo's alpha (a card logo grows as its card); ink=True keeps only the non-white ink."""
+    key = (path, ink)
+    if key in _logo_cache: return _logo_cache[key]
     im = cv2.imread(path, cv2.IMREAD_UNCHANGED)
-    if im.shape[2] == 4 and im[:, :, 3].min() < 250:
-        a = im[:, :, 3]; rgb = im[:, :, :3]
-        # a card logo: keep only its non-white ink as the silhouette
-        ink = (rgb.min(2) < 200)
-        if ink.mean() < 0.85 * (a > 128).mean(): a = np.where(ink & (a > 128), 255, 0).astype(np.uint8)
-    else:
-        rgb = im[:, :, :3]; a = np.where(rgb.min(2) < 200, 255, 0).astype(np.uint8)
+    rgb = im[:, :, :3]
+    a = im[:, :, 3] if im.shape[2] == 4 else np.full(rgb.shape[:2], 255, np.uint8)
+    if ink: a = np.where((rgb.min(2) < 200) & (a > 128), 255, 0).astype(np.uint8)
     ys, xs = np.where(a > 0); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-    a = cv2.GaussianBlur(a[y0:y1, x0:x1], (3, 3), 0); col = im[y0:y1, x0:x1, :3]
-    _logo_cache[path] = (a, col); return a, col
+    a = cv2.GaussianBlur(a[y0:y1, x0:x1], (3, 3), 0); col = rgb[y0:y1, x0:x1]
+    _logo_cache[key] = (a, col); return a, col
 
 
-def place(mask, col, W, H, scale):
+def place(mask, col, W, H, scale, cy):
     h, w = mask.shape; nw, nh = max(2, int(w * scale)), max(2, int(h * scale))
     m = cv2.resize(mask, (nw, nh), interpolation=cv2.INTER_LINEAR); c = cv2.resize(col, (nw, nh))
     M = np.zeros((H, W), np.uint8); C = np.zeros((H, W, 3), np.uint8)
-    x0 = (W - nw) // 2; y0 = (H - nh) // 2
+    x0 = (W - nw) // 2; y0 = int(cy - nh / 2)
     sx0, sy0 = max(0, -x0), max(0, -y0); dx0, dy0 = max(0, x0), max(0, y0)
     cw, ch = min(nw - sx0, W - dx0), min(nh - sy0, H - dy0)
-    M[dy0:dy0 + ch, dx0:dx0 + cw] = m[sy0:sy0 + ch, sx0:sx0 + cw]
-    C[dy0:dy0 + ch, dx0:dx0 + cw] = c[sy0:sy0 + ch, sx0:sx0 + cw]
+    if cw > 0 and ch > 0:
+        M[dy0:dy0 + ch, dx0:dx0 + cw] = m[sy0:sy0 + ch, sx0:sx0 + cw]
+        C[dy0:dy0 + ch, dx0:dx0 + cw] = c[sy0:sy0 + ch, sx0:sx0 + cw]
     return M, C
 
 
 def logo_frame(R, i, fps, fx, W, H):
-    t = fx["t"]; dur = fx.get("dur", 0.6); tt = i / fps
-    a, col = logo_mask(fx["logo"], W)
-    base = 0.55 * W / a.shape[1]
-    t_pop, t_grow = t - dur, t - dur * 0.45
+    """logo card pops in above the head, then grows to fill the frame and the next shot shows inside it."""
+    t = fx["t"]; dur = fx.get("dur", 0.7); tt = i / fps
+    a, col = logo_mask(fx["logo"], fx.get("ink", False))
+    base = fx.get("w", 0.5) * W / a.shape[1]; cy0 = fx.get("cy", 0.3) * H
+    t_pop, t_grow, t_end = t - dur, t - dur * 0.45, t + dur * 0.45
     A = R.get(i)
-    if tt < t_grow:  # logo pops in over shot A
-        u = (tt - t_pop) / (t_grow - t_pop); s = base * (0.4 + 0.75 * ease_out(min(1, u)) - 0.15 * max(0, u - 0.7) / 0.3)
-        M, C = place(a, col, W, H, s); m = (M.astype(np.float32) / 255)[..., None]
-        sh = cv2.GaussianBlur(M, (41, 41), 0).astype(np.float32)[..., None] / 255 * 0.5
+    if tt < t_grow:
+        u = min(1, (tt - t_pop) / (t_grow - t_pop))
+        s = base * (0.2 + 0.8 * (1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2))   # back-out overshoot
+        M, C = place(a, col, W, H, s, cy0); m = (M.astype(np.float32) / 255)[..., None]
+        sh = cv2.GaussianBlur(np.roll(M, 18, 0), (61, 61), 0).astype(np.float32)[..., None] / 255 * 0.45
         out = A.astype(np.float32) * (1 - sh)
         return (out * (1 - m) + C.astype(np.float32) * m).astype(np.uint8)
-    # logo grows huge and shot B shows through it
-    u = min(1, (tt - t_grow) / (t + dur * 0.35 - t_grow)); s = base * math.exp(math.log(40) * ease_in(u))
+    u = min(1, (tt - t_grow) / (t_end - t_grow)); e = ease_in(u)
+    s = base * math.exp(math.log(fx.get("grow", 14)) * e); cy = cy0 + (H / 2 - cy0) * e
     j = int(round(t * fps)) + max(0, i - int(round(t_grow * fps)))
-    B = R.get(j)
-    M, C = place(a, col, W, H, s); m = (M.astype(np.float32) / 255)[..., None]
-    out = A.astype(np.float32) * (1 - m) + B.astype(np.float32) * m
-    return out.astype(np.uint8)
+    B = R.get(j).astype(np.float32)
+    M, C = place(a, col, W, H, s, cy); m = (M.astype(np.float32) / 255)[..., None]
+    w = min(1, u / 0.45)                               # the card face fades into shot B as it grows
+    inside = C.astype(np.float32) * (1 - w) + B * w
+    if u >= 0.999: return B.astype(np.uint8)
+    return (A.astype(np.float32) * (1 - m) + inside * m).astype(np.uint8)
 
 
 def ramp_src(fx, tt):
@@ -181,7 +184,7 @@ def frame(R, i, fps, FX, W, H):
         k = fx["k"]
         if k == "spin" and abs(tt - fx["t"]) < fx.get("dur", 0.4) / 2:
             img = spin_frame(R, i, fps, fx["t"], fx.get("dur", 0.4), fx.get("dir", 1))
-        elif k == "logo" and fx["t"] - fx.get("dur", 0.6) <= tt < fx["t"] + fx.get("dur", 0.6) * 0.35:
+        elif k == "logo" and fx["t"] - fx.get("dur", 0.7) <= tt < fx["t"] + fx.get("dur", 0.7) * 0.45:
             img = logo_frame(R, i, fps, fx, W, H)
         elif k == "glitch" and abs(tt - fx["t"]) < fx.get("dur", 0.3) / 2:
             u = 1 - abs(tt - fx["t"]) / (fx.get("dur", 0.3) / 2)

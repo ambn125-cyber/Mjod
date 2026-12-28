@@ -1,0 +1,8 @@
+{"fx":[
+ {"k":"shake","t":[0.80],"amp":30,"dur":0.4},
+ {"k":"glitch","t":2.80,"dur":0.34},
+ {"k":"zoom","t0":3.0,"t1":6.6,"to":1.12},
+ {"k":"logo","t":6.80,"logo":"kit/brands/tetra/logo_card.png","dur":0.7},
+ {"k":"spin","t":8.80,"dur":0.44,"dir":1},
+ {"k":"ramp","a":12.4,"b":15.4,"slow":0.3,"hold":0.6}
+]}
