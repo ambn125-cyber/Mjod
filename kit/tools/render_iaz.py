@@ -7,7 +7,7 @@ SPEC defines EV (list of events built with the helpers below) and optional COLOR
   plain(t0, t1, "كلمة أو ثلاث", type=True)   11 small white caption with soft shadow; type=True → typed in
   serif(t0, t1, "Meshraq · Tabuk")            elegant serif sign-off line (date, place, website)
 """
-import re, subprocess, sys
+import math, re, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -161,7 +161,27 @@ def cnt(t0, t1, num, t=None, dur=0.9, y=None, size=None, label=None):
     return dict(k="cnt", t0=t0, t1=t1, num=num, t=t0 if t is None else t, dur=dur, y=y, size=size, label=label)
 
 
-spec = dict(snow=snow, mark=mark, ring=ring, bokeh=bokeh, title=title, ex=ex, burst=burst, menu=menu, glitch=glitch, mad=mad, emo=emo, echo=echo, hero=hero, hl=hl, cnt=cnt, stack=stack, tile=tile, shatter=shatter, gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
+def paper(t0, t1, bg=(246, 247, 255), line=(205, 210, 245)):
+    """27 «تحريري» (Athar Farid Impeccable reel, Dec 2026): clean light editorial background with faint concentric arcs in the
+    bottom-left + a dotted grid; list it FIRST in EV (like bokeh) and put typer/step/stat/cta on it"""
+    return dict(k="paper", t0=t0, t1=t1, bg=bg, line=line)
+def typer(t0, t1, text, t=None, y=900, size=120, col=(15, 15, 20), font="naskh", plus=(35, 70, 245), label=None, cps=16, x=None):
+    """27: a heavy editorial Arabic line typed in letter by letter (cps letters/s), a blue «+» lands after the last letter;
+    label=("يضبط لك", t) small grey kicker above it; x=None centred, x=980 right-aligned at that x (RTL like the reel)"""
+    return dict(k="typer", t0=t0, t1=t1, text=text, t=t0 if t is None else t, y=y, size=size, col=col, font=font, plus=plus, label=label, cps=cps, x=x)
+def step(t0, t1, i, n, t=None, y=1060, x=None, col=(150, 155, 175)):
+    """27: small «01 / 04» step counter with a hairline that draws out beside it"""
+    return dict(k="step", t0=t0, t1=t1, i=i, n=n, t=t0 if t is None else t, y=y, x=x, col=col)
+def stat(t0, t1, frm, to, t=None, suffix="K+", label="GitHub · stars", y=1000, dur=1.0, accent=(35, 70, 245)):
+    """27: neo-brutal stat card (white, black 4 px border, offset accent block shadow) with a ★ and a number counting frm → to"""
+    return dict(k="stat", t0=t0, t1=t1, frm=frm, to=to, t=t0 if t is None else t, suffix=suffix, label=label, y=y, dur=dur, accent=accent)
+def cta(t0, t1, line, box, t=None, y=1250, accent=(35, 70, 245), arrow=True):
+    """27: «الرابط حطيته لك» typed black + box=("في الوصف", t) white text on an accent marker that wipes in right→left,
+    then a small arrow drops under it"""
+    return dict(k="cta", t0=t0, t1=t1, line=line, box=box, t=t0 if t is None else t, y=y, accent=accent, arrow=arrow)
+
+
+spec = dict(paper=paper, typer=typer, step=step, stat=stat, cta=cta, snow=snow, mark=mark, ring=ring, bokeh=bokeh, title=title, ex=ex, burst=burst, menu=menu, glitch=glitch, mad=mad, emo=emo, echo=echo, hero=hero, hl=hl, cnt=cnt, stack=stack, tile=tile, shatter=shatter, gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
 _src = open(SPEC, encoding="utf-8").read()
 exec("\n".join(l for l in _src.splitlines() if re.match(r"^[A-Z_0-9]+ *=", l) and not l.startswith("EV")), spec)
 COLOR = tuple(spec.get("COLOR", (245, 170, 20)))      # duo English word
@@ -377,7 +397,7 @@ MAD_COL = tuple(spec.get("MAD_COL", (255, 255, 255))); MAD_OL = tuple(spec.get("
 MAD_FONTS = {"badeen": "BadeenDisplay-Regular.ttf", "kufam": "Kufam.ttf", "alexandria": "Alexandria.ttf", "lemonada": "Lemonada.ttf",
              "rubik": "Rubik.ttf", "mada": "Mada.ttf", "reem": "ReemKufiFun.ttf", "marhey": "Marhey.ttf", "changa": "Changa.ttf",
              "lalezar": "Lalezar-Regular.ttf", "zain": "Zain-Black.ttf", "ruqaa": "ArefRuqaa-Bold.ttf", "noto_kufi": "NotoKufiArabic.ttf",
-             "playpen": "PlaypenSansArabic.ttf", "bebas": "BebasNeue.ttf", "anton": "Anton.ttf", "oswald": "Oswald.ttf", "baloo": "BalooBhaijaan2.ttf", "handjet": "Handjet.ttf", "tajawal": "Tajawal-Black.ttf"}
+             "playpen": "PlaypenSansArabic.ttf", "bebas": "BebasNeue.ttf", "anton": "Anton.ttf", "oswald": "Oswald.ttf", "baloo": "BalooBhaijaan2.ttf", "handjet": "Handjet.ttf", "tajawal": "Tajawal-Black.ttf", "amiri": "Amiri-Bold.ttf", "messiri": "ElMessiri.ttf", "naskh": "NotoNaskh.ttf", "cairo": "Cairo.ttf"}
 
 
 def sticker_img(img, w, border=True):
@@ -754,6 +774,28 @@ def sprite(key, make):
     if key not in _cache:
         _cache[key] = make()
     return _cache[key]
+
+
+def _paper(bg, line):
+    lay = Image.new("RGBA", (W, H), bg + (255,)); d_ = ImageDraw.Draw(lay)
+    for i in range(14):
+        r = 260 + i * 46; d_.arc((-r + 180, H - 120 - r, r + 180, H - 120 + r), 200, 360, fill=line + (110,), width=2)
+    for yy in range(60, H, 46):
+        for xx in range(30, W, 46): d_.point((xx, yy), fill=line + (120,))
+    return lay
+
+
+def _statcard(num, label, acc):
+    nm = mask(num, ImageFont.truetype(f"{FONTS}/Fraunces.ttf", 120)); w_, h_ = max(460, nm.width + 170), 250; out = Image.new("RGBA", (w_ + 20, h_ + 20), (0, 0, 0, 0)); d_ = ImageDraw.Draw(out)
+    d_.rounded_rectangle((14, 14, w_ + 14, h_ + 14), 22, fill=acc + (255,))
+    d_.rounded_rectangle((0, 0, w_, h_), 22, fill=(255, 255, 255, 255), outline=(15, 15, 20, 255), width=5)
+    lm = mask(label, ImageFont.truetype(f"{FONTS}/Oswald.ttf", 34)); lt = Image.new("RGBA", lm.size, (90, 95, 115, 255)); lt.putalpha(lm); out.alpha_composite(lt, (30, 18))
+    nt = Image.new("RGBA", nm.size, (15, 15, 20, 255)); nt.putalpha(nm)
+    cx, cy = 92, 150; pts = []
+    for i in range(10):
+        a = -math.pi / 2 + i * math.pi / 5; r = 46 if i % 2 == 0 else 19; pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    d_.polygon(pts, fill=acc + (255,))
+    out.alpha_composite(nt, (150, int(150 - nm.height / 2))); return out
 
 
 def ease(p):
@@ -1226,6 +1268,69 @@ def draw(c, t, e):
                     a_ = int(255 * fa * max(0, 1 - dc / 1.4)); colc = tuple(e["conf_col"]) if i % 3 else (255, 255, 255)
                     dd.ellipse((x - sz, y - sz * 0.7, x + sz, y + sz * 0.7), fill=colc + (a_,))
                 c.alpha_composite(cf)
+    elif k == "paper":
+        dt = t - e["t0"]; a_ = max(0, min(1, dt / 0.25, (e["t1"] - t) / 0.25))
+        lay = sprite(("paper", tuple(e["bg"]), tuple(e["line"])), lambda: _paper(tuple(e["bg"]), tuple(e["line"])))
+        if a_ < 1: lay = lay.copy(); lay.putalpha(int(255 * a_))
+        c.alpha_composite(lay)
+    elif k == "typer":
+        dt = t - e["t"]
+        if e["label"] and t >= e["label"][1]:
+            lm = sprite(("tyl", e["label"][0]), lambda: fitted(e["label"][0], heavy("tajawal"), 44, 900)); la = min(1, (t - e["label"][1]) / 0.2) * fa
+            lsp = Image.new("RGBA", lm.size, (120, 125, 145, 255)); lsp.putalpha(lm)
+            put(c, lsp, (e["x"] - lm.width / 2) if e["x"] else W / 2, e["y"] - e["size"] * 0.82, la)
+        if dt >= 0:
+            n_ = len(e["text"]); k_ = min(n_, int(dt * e["cps"]) + 1); shown = e["text"][:k_]
+            while k_ < n_ and shown.endswith(" "): k_ += 1; shown = e["text"][:k_]
+            m = sprite(("ty", shown, e["size"], e["font"]), lambda: fitted(shown, heavy(e["font"]), e["size"], 940))
+            sp = Image.new("RGBA", m.size, tuple(e["col"]) + (255,)); sp.putalpha(m)
+            cx_ = (e["x"] - m.width / 2) if e["x"] else W / 2
+            put(c, sp, cx_, e["y"], fa)
+            if e["plus"] and k_ >= n_:
+                dp = dt - n_ / e["cps"]; pm = sprite(("typ", e["size"]), lambda: fitted("+", heavy("tajawal"), int(e["size"] * 0.8), 300))
+                ps = Image.new("RGBA", pm.size, tuple(e["plus"]) + (255,)); ps.putalpha(pm)
+                put(c, ps, cx_ - m.width / 2 + 18, e["y"] - e["size"] * 0.12, min(1, dp / 0.12) * fa, 1.5 - 0.5 * ease(dp / 0.18))
+    elif k == "step":
+        dt = t - e["t"]
+        if dt >= 0:
+            txt = f"{e['i']:02d} / {e['n']:02d}"; m = sprite(("st", txt), lambda: fitted(txt, heavy("oswald"), 40, 400))
+            sp = Image.new("RGBA", m.size, tuple(e["col"]) + (255,)); sp.putalpha(m)
+            cx_ = e["x"] or W / 2 - 120; put(c, sp, cx_, e["y"], min(1, dt / 0.2) * fa)
+            L = int(220 * ease(dt / 0.5)); lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            if L > 2: ImageDraw.Draw(lay).line((cx_ + m.width / 2, e["y"] + 4, cx_ + m.width / 2 + L, e["y"] + 4), fill=tuple(e["col"]) + (int(200 * fa),), width=3)
+            c.alpha_composite(lay)
+    elif k == "stat":
+        dt = t - e["t"]
+        if dt >= 0:
+            q = ease(dt / e["dur"]); v = e["frm"] + (e["to"] - e["frm"]) * q
+            num = f"{int(round(v))}{e['suffix']}"
+            card = sprite(("stc", num, e["label"], tuple(e["accent"])), lambda: _statcard(num, e["label"], tuple(e["accent"])))
+            sc_ = 0.85 + 0.15 * ease(dt / 0.25)
+            put(c, card, W / 2, e["y"] + 30 * (1 - ease(dt / 0.25)), min(1, dt / 0.15) * fa, sc_)
+    elif k == "cta":
+        dt = t - e["t"]
+        if dt >= 0:
+            n_ = len(e["line"]); k_ = min(n_, int(dt * 16) + 1); shown = e["line"][:k_]
+            m = sprite(("ctl", shown), lambda: fitted(shown, heavy("naskh"), 110, 940)); sp = Image.new("RGBA", m.size, (15, 15, 20, 255)); sp.putalpha(m)
+            put(c, sp, W / 2, e["y"], fa)
+            bt = e["box"][1]
+            if t >= bt:
+                db = t - bt; bm = sprite(("ctb", e["box"][0]), lambda: fitted(e["box"][0], heavy("naskh"), 110, 900))
+                bw_, bh_ = bm.width + 40, bm.height + 10; q = ease(db / 0.35)
+                bx = Image.new("RGBA", (bw_, bh_), (0, 0, 0, 0)); d_ = ImageDraw.Draw(bx)
+                d_.rounded_rectangle((bw_ * (1 - q), 0, bw_ - 1, bh_ - 1), 22, fill=tuple(e["accent"]) + (255,))
+                tx = Image.new("RGBA", bm.size, (255, 255, 255, 255)); tx.putalpha(bm); bx.alpha_composite(tx, (20, 5))
+                if q < 1:
+                    cut_ = Image.new("L", bx.size, 0); ImageDraw.Draw(cut_).rectangle((bw_ * (1 - q), 0, bw_, bh_), fill=255)
+                    bx.putalpha(Image.fromarray(np.minimum(np.array(bx.getchannel("A")), np.array(cut_))))
+                by = e["y"] + m.height * 0.55 + bh_ / 2 + 10
+                put(c, bx, W / 2, by, fa)
+                if e["arrow"] and db > 0.35:
+                    da = db - 0.35; lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d2 = ImageDraw.Draw(lay)
+                    ay = by + bh_ / 2 + 40 + 14 * np.sin(da * 5) * np.exp(-da * 2); al = int(255 * min(1, da / 0.2) * fa)
+                    d2.line((W / 2, ay - 30, W / 2, ay + 30), fill=(15, 15, 20, al), width=6)
+                    d2.polygon([(W / 2 - 18, ay + 14), (W / 2 + 18, ay + 14), (W / 2, ay + 38)], fill=(15, 15, 20, al))
+                    c.alpha_composite(lay)
     elif k == "bokeh":
         dt = t - e["t0"]; a_ = min(1, dt / 0.3, (e["t1"] - t) / 0.3)
         lay = Image.new("RGBA", (W // 4, H // 4), tuple(e["bg"]) + (255,)); dots = Image.new("RGBA", lay.size, (0, 0, 0, 0)); d_ = ImageDraw.Draw(dots)
