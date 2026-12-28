@@ -3,7 +3,9 @@ Post pass over a (captioned or raw) 1080x1920 video; each effect runs in its own
 usage: python3 -I fx_person.py in.mp4 out.mp4 cfg.json [preview_times]     (fonts from kit/fonts next to this file)
 
 cfg = {"fx": [ {"k": "<kind>", "t0": a, "t1": b, ...}, ... ]}
-  behind     big text BEHIND the person («cover story» / «headline wall»): text, y=420, size=230, col=[r,g,b],
+  behind     big text BEHIND the person («cover story» / «headline wall»): text, y=auto (head covers the middle of the
+             letters), size=560 (1 word) / 400 per line (2+ words are stacked, never a gap at the head), col=[r,g,b], ol,
+             enter="rise"|"slide"|"pop"|"wipe", exit="sink"|"zoom"|"slide"|"fade"; depth look (gradient, rim, drop shadow);
              font "lalezar"|"amiri"|"tajawal", glass=false (frosted 3D glass letters), sub="small line" (under, in front)
   sticker    «doodle boil»: white hand-drawn outline around the person that boils (re-jitters every 0.12 s)
              + doodles (heart / star / spark / swirl) at doodles=[[x,y,"heart"],..], col=[255,255,255]
@@ -58,7 +60,13 @@ def person(im):
         from rembg import new_session
         _ses = new_session("u2net_human_seg")
     from rembg import remove
-    return remove(im, session=_ses, only_mask=True).filter(ImageFilter.GaussianBlur(1.2))
+    m = np.asarray(remove(im, session=_ses, only_mask=True)).astype(np.float32)
+    m = np.clip((m - 50) * 255 / 150, 0, 255)            # firmer edge: rembg's soft fringe made a halo through the text
+    prev = STATE.get("pm_prev")
+    if prev is not None and prev.shape == m.shape and not PREV:
+        m = np.where(np.abs(m - prev) < 90, 0.55 * m + 0.45 * prev, m)   # calm the edge flicker, keep real motion
+    STATE["pm_prev"] = m
+    return Image.fromarray(m.astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8))
 
 
 def ease(p):
@@ -97,6 +105,24 @@ def colour(m, col, shadow=150):
     s = Image.new("RGBA", m.size, (0, 0, 0, 255)); s.putalpha(m.filter(ImageFilter.GaussianBlur(14)).point(lambda v: v * shadow // 255))
     out.alpha_composite(s, (0, 0))
     c = Image.new("RGBA", m.size, tuple(col) + (255,)); c.putalpha(m); out.alpha_composite(c)
+    return out
+
+
+def depth_text(m, col, ol=None):
+    """big word with depth: vertical gradient fill, light top edge, thin dark rim, soft drop shadow falling down-right"""
+    a = np.asarray(m).astype(np.float32) / 255; hh = a.shape[0]
+    g = np.linspace(1.0, 0.8, hh)[:, None]
+    rgb = np.dstack([np.clip(np.full(a.shape, c_) * g + (255 - c_) * 0.12 * (1 - g) * 5, 0, 255) for c_ in col])
+    up = np.roll(a, 5, 0); rim = np.clip(a - up, 0, 1)[..., None]
+    rgb = rgb * (1 - rim * 0.5) + 255 * rim * 0.5
+    body = Image.fromarray(np.dstack([rgb, a * 255]).astype(np.uint8), "RGBA")
+    pad = 40; out = Image.new("RGBA", (m.width + 2 * pad, m.height + 2 * pad), (0, 0, 0, 0))
+    big = Image.new("L", out.size, 0); big.paste(m, (pad, pad))
+    sh = Image.new("RGBA", out.size, (0, 0, 0, 255)); sh.putalpha(big.filter(ImageFilter.GaussianBlur(16)).point(lambda v: v * 150 // 255))
+    out.alpha_composite(sh, (10, 18))
+    oc = tuple(ol) if ol else tuple(int(c_ * 0.35) for c_ in col)
+    o = Image.new("RGBA", out.size, oc + (255,)); o.putalpha(big.filter(ImageFilter.MaxFilter(5))); out.alpha_composite(o)
+    out.alpha_composite(body, (pad, pad))
     return out
 
 
@@ -259,15 +285,36 @@ def apply(im, t, pm_get):
         k = e["k"]; dt = t - e["t0"]; dur = e["t1"] - e["t0"]
         fin = ease(dt / 0.35); fout = min(1.0, (e["t1"] - t) / 0.3)
         if k == "behind":
-            kind = e.get("font", "lalezar"); size = e.get("size", 230); y = e.get("y", 420)
-            m = cache(("bm", e["text"], kind, size), lambda: fit_mask(e["text"], kind, size))
-            sp = cache(("b", e["text"], kind, size, e.get("glass", False)), lambda: glass_text(m) if e.get("glass") else colour(m, e.get("col", [255, 255, 255])))
+            pm = pm_get(); kind = e.get("font", "lalezar"); col = tuple(e.get("col", [255, 255, 255]))
+            words = e["text"].split(); lines = words if (len(words) > 1 and e.get("stack", True)) else [e["text"]]
+            bb = pm.point(lambda v: 255 if v > 128 else 0).getbbox() or (W // 3, H // 4, 2 * W // 3, H)
+            ph = bb[3] - bb[1]
+            if ph < 0.42 * H and not STATE.get(("warn", id(e))):
+                STATE[("warn", id(e))] = 1; print(f"behind {e['t0']:.2f}: person is small ({ph}px) — the text-behind trick reads weak here", file=sys.stderr)
+            size = e.get("size", 560 if len(lines) == 1 else 400)
+            ms = [cache(("bm", ln, kind, size, len(lines)), lambda ln=ln: fit_mask(ln, kind, size, e.get("maxw", 1040))) for ln in lines]
+            lh = min(m_.height for m_ in ms) * e.get("lead", 0.74)
+            # head covers the MIDDLE of the letters: block centre ~ head bottom (auto), never a gap between words
+            yc = e.get("y") if e.get("y") is not None else bb[1] + min(ph * 0.13, 300)
             lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-            put(lay, sp, W / 2, y + 60 * (1 - fin), fin * fout, 1.12 - 0.12 * fin)
-            im = over_person(im, lay, pm_get())
+            for i, (ln, m_) in enumerate(zip(lines, ms)):
+                sp = cache(("b3", ln, kind, size, col, len(lines), e.get("glass", False)), lambda m_=m_: glass_text(m_) if e.get("glass") else depth_text(m_, col, e.get("ol")))
+                di = dt - 0.1 * i; fi = ease(di / 0.4) if di > 0 else 0
+                yy = yc + (i - (len(lines) - 1) / 2) * lh; xx = W / 2 + e.get("dx", 0); a_ = fi; sc_ = 1.0
+                en = e.get("enter", "rise"); ex_ = e.get("exit", "sink"); fo = 1 - fout   # 0 -> 1 while leaving
+                if en == "rise": yy += 140 * (1 - fi); sc_ = 1.06 - 0.06 * fi
+                elif en == "slide": xx += (1 if i % 2 == 0 else -1) * W * (1 - fi)          # lines come from opposite sides
+                elif en == "pop": sc_ = 0.4 + 0.6 * fi + (0.06 * math.sin((di - 0.4) * 14) * math.exp(-(di - 0.4) * 6) if di > 0.4 else 0); a_ = min(1, di * 6) if di > 0 else 0
+                elif en == "wipe":                                                             # letters uncover right -> left
+                    sp = sp.copy(); cut = int(sp.width * (1 - fi)); sp.paste((0, 0, 0, 0), (0, 0, cut, sp.height)); a_ = 1 if di > 0 else 0
+                if ex_ == "sink": yy += 120 * fo
+                elif ex_ == "zoom": sc_ *= 1 + 0.6 * fo
+                elif ex_ == "slide": xx -= (1 if i % 2 == 0 else -1) * W * fo
+                put(lay, sp, xx, yy, a_ * (fout if ex_ != "slide" else 1), sc_)
+            im = over_person(im, lay, pm)
             if e.get("sub"):
                 ss = cache(("bs", e["sub"]), lambda: colour(fit_mask(e["sub"], "tajawal", 62), (255, 255, 255), 220))
-                c = im.convert("RGBA"); put(c, ss, W / 2, y + m.height / 2 + 20, ease((dt - 0.35) / 0.3) * fout); im = c.convert("RGB")
+                c = im.convert("RGBA"); put(c, ss, W / 2, yc + len(lines) * lh / 2 + 70, ease((dt - 0.35) / 0.3) * fout); im = c.convert("RGB")
         elif k == "sticker":
             pm = pm_get(); seed = int(t / 0.12)
             ring = outline_ring(pm, e.get("width", 14), seed)
