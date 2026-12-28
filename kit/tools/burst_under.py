@@ -46,6 +46,32 @@ if R:
         P.append(dict(t0=rng.uniform(R[0], R[1]), x0=rng.uniform(40, W - 40), y0=-150, vx=rng.uniform(-120, 120), vy=rng.uniform(250, 600),
                       kind="rain", s=rng.uniform(0.4, 0.9), rot=rng.uniform(0, 360), vr=rng.uniform(-300, 300), spr=rng.randrange(len(SPR)), fy=0))
 
+WP = cfg.get("wipe")  # {"t": cut time, "n": 46, "in": 0.45, "out": 0.5}: clothes rush at the camera, cover the cut, fly apart on the next shot
+WS = []
+if WP:
+    for i in range(WP.get("n", 46)):
+        a = rng.uniform(0, 2 * math.pi); r = rng.uniform(0, 0.75) ** 0.7
+        WS.append(dict(px=W / 2 + math.cos(a) * r * W * 0.75, py=H * 0.5 + math.sin(a) * r * H * 0.55, a=a,
+                       d=rng.uniform(0, 0.18), s=rng.uniform(2.6, 4.2), rot=rng.uniform(0, 360), vr=rng.uniform(-200, 200), spr=rng.randrange(len(SPR))))
+def wipe_draw(canvas, t):
+    if not WP: return
+    tc = WP["t"]; ti = WP.get("in", 0.45); to = WP.get("out", 0.5)
+    for q in WS:
+        a0 = tc - ti + q["d"]
+        if t < a0 or t > tc + to: continue
+        if t <= tc:
+            u = (t - a0) / max(0.05, tc - a0); u = u * u * (3 - 2 * u)
+            x = W / 2 + (q["px"] - W / 2) * u; y = H * 0.62 + (q["py"] - H * 0.62) * u; sc = 0.3 + (q["s"] - 0.3) * u
+        else:
+            v = (t - tc) / to; v = v * v
+            x = q["px"] + math.cos(q["a"]) * v * 1500; y = q["py"] + math.sin(q["a"]) * v * 1700; sc = q["s"] * (1 + v * 0.8)
+        paste(canvas, q, (x, y, sc, q["rot"] + q["vr"] * (t - a0), 1), SIZE)
+def zoom_blur(im, k):
+    acc = np.array(im.convert("RGB"), np.float32); n = 1
+    for i in range(1, 6):
+        z = 1 + k * i / 5; r = im.resize((int(W * z), int(H * z)), Image.BILINEAR); l = (r.width - W) // 2; tp = (r.height - H) // 2
+        acc += np.array(r.crop((l, tp, l + W, tp + H)).convert("RGB"), np.float32); n += 1
+    return Image.fromarray((acc / n).astype(np.uint8)).convert("RGBA")
 def state(p, t, foot):
     dt = t - p["t0"]
     if dt < 0: return None
@@ -113,6 +139,9 @@ while True:
             back.alpha_composite(d.filter(ImageFilter.GaussianBlur(25)))
         pm = Image.new("RGBA", (W, H)); pm.paste(fr, (0, 0)); pm.putalpha(m)
         fr.alpha_composite(back); fr.alpha_composite(pm); fr.alpha_composite(front)
+        for wt in cfg.get("whip", []):
+            if abs(t - wt) < 0.15: fr = zoom_blur(fr, 0.22 * (1 - abs(t - wt) / 0.15))
+        wl = Image.new("RGBA", (W, H)); wipe_draw(wl, t); fr.alpha_composite(wl)
         if 0 <= dt < 0.35 and SHK:
             a_ = SHK * (1 - dt / 0.35); ox = int(a_ * math.sin(dt * 90)); oy = int(a_ * math.cos(dt * 70))
             z = 1 + 0.05 * (1 - dt / 0.35)
