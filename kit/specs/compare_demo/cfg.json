@@ -1,0 +1,6 @@
+{"title": "أطول الأبراج العربية", "sub": "مثال تجريبي · الأرقام تقريبية", "unit": "م", "theme": "blueprint", "human": 1.75,
+ "hold": 1.0, "move": 0.7, "end": 2.2,
+ "items": [{"name": "برج خليفة", "value": 828, "img": "t1.png", "place": "دبي"},
+           {"name": "برج الساعة", "value": 601, "img": "t2.png", "place": "مكة المكرمة"},
+           {"name": "مارينا 101", "value": 425, "img": "t3.png", "place": "دبي"},
+           {"name": "برج المملكة", "value": 302, "img": "t4.png", "place": "الرياض"}]}
