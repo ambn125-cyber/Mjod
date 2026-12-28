@@ -115,6 +115,9 @@ def menu(t0, t1, img, t=None, words=(), cx=540, cy=1250, w=620, wy=None, wcol=(2
 def glitch(t0, t1, text, t=None, y=480, size=170, col=(40, 150, 200)):
     """24: brand name types in with an RGB-split glitch that settles (the «SMASHA» title)"""
     return dict(k="glitch", t0=t0, t1=t1, text=text, t=t0 if t is None else t, y=y, size=size, col=col)
+def snow(t0, t1, n=140, col=(255, 255, 255), size=1.0, wind=40):
+    """25 (@iaz.199 winter mall reel): soft snow falling over the whole shot (near flakes big + blurred, far ones small)"""
+    return dict(k="snow", t0=t0, t1=t1, n=n, col=col, size=size, wind=wind)
 def mark(t0, t1, cx, cy, rx=110, ry=60, t=None, col=(230, 35, 40), width=9):
     """25 (@iaz.199 Taamini reel): hand-drawn ellipse that draws itself around a detail (a dent, a price, a button)"""
     return dict(k="mark", t0=t0, t1=t1, cx=cx, cy=cy, rx=rx, ry=ry, t=t0 if t is None else t, col=col, width=width)
@@ -154,7 +157,7 @@ def cnt(t0, t1, num, t=None, dur=0.9, y=None, size=None, label=None):
     return dict(k="cnt", t0=t0, t1=t1, num=num, t=t0 if t is None else t, dur=dur, y=y, size=size, label=label)
 
 
-spec = dict(mark=mark, ring=ring, bokeh=bokeh, title=title, ex=ex, burst=burst, menu=menu, glitch=glitch, mad=mad, emo=emo, echo=echo, hero=hero, hl=hl, cnt=cnt, stack=stack, tile=tile, shatter=shatter, gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
+spec = dict(snow=snow, mark=mark, ring=ring, bokeh=bokeh, title=title, ex=ex, burst=burst, menu=menu, glitch=glitch, mad=mad, emo=emo, echo=echo, hero=hero, hl=hl, cnt=cnt, stack=stack, tile=tile, shatter=shatter, gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
 _src = open(SPEC, encoding="utf-8").read()
 exec("\n".join(l for l in _src.splitlines() if re.match(r"^[A-Z_0-9]+ *=", l) and not l.startswith("EV")), spec)
 COLOR = tuple(spec.get("COLOR", (245, 170, 20)))      # duo English word
@@ -1167,6 +1170,16 @@ def draw(c, t, e):
                 if di >= 0:
                     qi = di / 0.35; si = 0.2 + 0.8 * ease(qi) + (0.18 * np.sin(min(qi, 1) * np.pi) if qi < 1 else 0)
                     put(c, isp, W / 2, y - sz * 1.15 + 8 * np.sin(di * 3.2), min(1, qi * 3) * fa, si)
+    elif k == "snow":
+        rng = np.random.default_rng(21); a_ = fa * min(1, (t - e["t0"]) / 0.4)
+        far = Image.new("RGBA", (W, H), (0, 0, 0, 0)); near = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        df, dn = ImageDraw.Draw(far), ImageDraw.Draw(near)
+        for i in range(e["n"]):
+            z = rng.uniform(0.3, 1.0); x0_, y0_ = rng.uniform(0, W), rng.uniform(0, H); ph_ = rng.uniform(0, 6.3)
+            sp_ = 90 + 260 * z; y = (y0_ + t * sp_) % (H + 40) - 20; x = (x0_ + t * e["wind"] * z + 25 * np.sin(t * 1.3 + ph_)) % W
+            r = (2 + 7 * z * z) * e["size"]; al = int((120 + 120 * z) * a_)
+            (dn if z > 0.75 else df).ellipse((x - r, y - r, x + r, y + r), fill=tuple(e["col"]) + (al,))
+        c.alpha_composite(far.filter(ImageFilter.GaussianBlur(0.8))); c.alpha_composite(near.filter(ImageFilter.GaussianBlur(2.2)))
     elif k == "mark":
         dt = t - e["t"]
         if dt >= 0:
