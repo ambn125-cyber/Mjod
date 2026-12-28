@@ -115,6 +115,12 @@ def menu(t0, t1, img, t=None, words=(), cx=540, cy=1250, w=620, wy=None, wcol=(2
 def glitch(t0, t1, text, t=None, y=480, size=170, col=(40, 150, 200)):
     """24: brand name types in with an RGB-split glitch that settles (the «SMASHA» title)"""
     return dict(k="glitch", t0=t0, t1=t1, text=text, t=t0 if t is None else t, y=y, size=size, col=col)
+def mark(t0, t1, cx, cy, rx=110, ry=60, t=None, col=(230, 35, 40), width=9):
+    """25 (@iaz.199 Taamini reel): hand-drawn ellipse that draws itself around a detail (a dent, a price, a button)"""
+    return dict(k="mark", t0=t0, t1=t1, cx=cx, cy=cy, rx=rx, ry=ry, t=t0 if t is None else t, col=col, width=width)
+def ring(t0, t1, frm, to, t=None, cx=540, cy=900, r=170, col=(255, 255, 255), suffix="%", dur=1.0, confetti=True, conf_col=(255, 200, 40)):
+    """25: number counting frm -> to inside a ring that fills (72% -> 100%), confetti coins burst when it lands"""
+    return dict(k="ring", t0=t0, t1=t1, frm=frm, to=to, t=t0 if t is None else t, cx=cx, cy=cy, r=r, col=col, suffix=suffix, dur=dur, confetti=confetti, conf_col=conf_col)
 def bokeh(t0, t1, col=(215, 170, 80), bg=(22, 18, 14)):
     """24 (@iaz.199 Abu Sultan insurance reel): explainer cut-away — the shot dissolves into a dark warm background with slow
     drifting gold bokeh circles; list it FIRST in EV, then put cnt()/ex()/burst()/card()/plain() on top for the explanation"""
@@ -148,7 +154,7 @@ def cnt(t0, t1, num, t=None, dur=0.9, y=None, size=None, label=None):
     return dict(k="cnt", t0=t0, t1=t1, num=num, t=t0 if t is None else t, dur=dur, y=y, size=size, label=label)
 
 
-spec = dict(bokeh=bokeh, title=title, ex=ex, burst=burst, menu=menu, glitch=glitch, mad=mad, emo=emo, echo=echo, hero=hero, hl=hl, cnt=cnt, stack=stack, tile=tile, shatter=shatter, gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
+spec = dict(mark=mark, ring=ring, bokeh=bokeh, title=title, ex=ex, burst=burst, menu=menu, glitch=glitch, mad=mad, emo=emo, echo=echo, hero=hero, hl=hl, cnt=cnt, stack=stack, tile=tile, shatter=shatter, gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
 _src = open(SPEC, encoding="utf-8").read()
 exec("\n".join(l for l in _src.splitlines() if re.match(r"^[A-Z_0-9]+ *=", l) and not l.startswith("EV")), spec)
 COLOR = tuple(spec.get("COLOR", (245, 170, 20)))      # duo English word
@@ -1161,6 +1167,37 @@ def draw(c, t, e):
                 if di >= 0:
                     qi = di / 0.35; si = 0.2 + 0.8 * ease(qi) + (0.18 * np.sin(min(qi, 1) * np.pi) if qi < 1 else 0)
                     put(c, isp, W / 2, y - sz * 1.15 + 8 * np.sin(di * 3.2), min(1, qi * 3) * fa, si)
+    elif k == "mark":
+        dt = t - e["t"]
+        if dt >= 0:
+            q_ = ease(min(1, dt / 0.45)); n_ = 64; ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d_ = ImageDraw.Draw(ov)
+            rng = np.random.default_rng(int(e["cx"]))
+            pts = []
+            for i in range(int(n_ * 1.12 * q_) + 1):
+                a = -np.pi * 0.6 + 2 * np.pi * i / n_; wob = 1 + 0.05 * np.sin(i * 0.7) + (0.08 * i / n_)
+                pts.append((e["cx"] + e["rx"] * wob * np.cos(a), e["cy"] + e["ry"] * wob * np.sin(a)))
+            if len(pts) > 1: d_.line(pts, fill=tuple(e["col"]) + (int(255 * fa),), width=e["width"], joint="curve")
+            c.alpha_composite(ov)
+    elif k == "ring":
+        dt = t - e["t"]
+        if dt >= 0:
+            q_ = ease(min(1, dt / e["dur"])); v = e["frm"] + (e["to"] - e["frm"]) * q_
+            R = e["r"]; ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d_ = ImageDraw.Draw(ov); cx, cy = e["cx"], e["cy"]
+            sc0 = min(1, dt / 0.25)
+            d_.ellipse((cx - R, cy - R, cx + R, cy + R), outline=tuple(e["col"]) + (int(70 * fa * sc0),), width=14)
+            d_.arc((cx - R, cy - R, cx + R, cy + R), -90, -90 + 360 * v / 100, fill=tuple(e["col"]) + (int(255 * fa * sc0),), width=16)
+            gl = ov.filter(ImageFilter.GaussianBlur(10)); c.alpha_composite(gl); c.alpha_composite(ov)
+            txt = f"{int(round(v))}{e['suffix']}"
+            sp = sprite(("ring", txt, R), lambda: shadowed(fitted(txt, F_NUM, int(R * 0.75), int(R * 1.7)), tuple(e["col"]), sh=150, blur=10, dy=6))
+            put(c, sp, cx, cy, fa * sc0, 0.6 + 0.4 * ease(dt / 0.25) + (0.12 * np.sin((dt - e["dur"]) * 16) * np.exp(-(dt - e["dur"]) * 6) if dt > e["dur"] else 0))
+            if e["confetti"] and dt > e["dur"]:
+                dc = dt - e["dur"]; rng = np.random.default_rng(5); cf = Image.new("RGBA", (W, H), (0, 0, 0, 0)); dd = ImageDraw.Draw(cf)
+                for i in range(46):
+                    ang = rng.uniform(0, 2 * np.pi); sp_ = rng.uniform(500, 1300); sz = rng.uniform(9, 22)
+                    x = cx + np.cos(ang) * sp_ * dc; y = cy + np.sin(ang) * sp_ * dc + 900 * dc * dc
+                    a_ = int(255 * fa * max(0, 1 - dc / 1.4)); colc = tuple(e["conf_col"]) if i % 3 else (255, 255, 255)
+                    dd.ellipse((x - sz, y - sz * 0.7, x + sz, y + sz * 0.7), fill=colc + (a_,))
+                c.alpha_composite(cf)
     elif k == "bokeh":
         dt = t - e["t0"]; a_ = min(1, dt / 0.3, (e["t1"] - t) / 0.3)
         lay = Image.new("RGBA", (W // 4, H // 4), tuple(e["bg"]) + (255,)); dots = Image.new("RGBA", lay.size, (0, 0, 0, 0)); d_ = ImageDraw.Draw(dots)

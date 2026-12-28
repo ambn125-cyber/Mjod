@@ -34,6 +34,8 @@ cfg = {"fx": [ {"k": "<kind>", "t0": a, "t1": b, ...}, ... ]}
              font="bebas"|"anton"|"lalezar"…, sub="اليوم" (small white word in front, over the middle row)
   swoosh     glowing brush line that draws itself across the frame behind the person: pts=[[x,y],..] (0..1), col, width=34
   pixel      attention on a sign / product: box=[x0,y0,x1,y1] turns into big pixels that resolve back to sharp + a soft glow
+  crack      glass crack: white cracks spread from cx,cy (0..1) at t0 (impact), hold, then at brk (s after t0) the frame
+             breaks into shards that fall away and show the live shot (put brk right on the next shot)
   frontpage  front page: the shot shrinks into a newspaper front page (photo in black & white),
              name="جريدة تبوك", head="headline", sub="small line", date="الأحد ٢٨ ديسمبر"
 """
@@ -559,6 +561,40 @@ def apply(im, t, pm_get):
                     yy = int(rng.uniform(y0, y1 - 10)); hh = int(rng.uniform(6, 18)); sh_ = int(rng.uniform(-30, 30))
                     sl = c.crop((x0, yy, x1, yy + hh)); c.paste(sl, (x0 + sh_, yy))
             im = c
+        elif k == "crack":
+            st = STATE.setdefault(id(e), {}); cx, cy = e.get("cx", 0.5) * W, e.get("cy", 0.35) * H; brk = e.get("brk", dur - 0.5)
+            if "lines" not in st:
+                rng = np.random.default_rng(3); rays = []
+                for i in range(22):
+                    a = 2 * np.pi * i / 22 + rng.uniform(-0.1, 0.1); r = 0; p_ = [(cx, cy)]
+                    while r < 2300:
+                        r += rng.uniform(60, 160); a += rng.uniform(-0.18, 0.18); p_.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+                    rays.append(p_)
+                rings = [[(cx + rr * (1 + rng.uniform(-0.1, 0.1)) * math.cos(2 * np.pi * j / 22), cy + rr * (1 + rng.uniform(-0.1, 0.1)) * math.sin(2 * np.pi * j / 22)) for j in range(23)] for rr in (70, 190, 380, 640)]
+                st["lines"] = (rays, rings)
+            rays, rings = st["lines"]
+            if dt < brk:
+                if "frz" in st: del st["frz"]
+                grow = ease(dt / 0.18); lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+                for p_ in rays:
+                    n_ = max(2, int(len(p_) * grow)); d.line(p_[:n_], fill=(255, 255, 255, 230), width=3)
+                for k_, rg in enumerate(rings):
+                    if grow > 0.3 + 0.15 * k_: d.line(rg, fill=(255, 255, 255, 170), width=2)
+                d.ellipse((cx - 30, cy - 30, cx + 30, cy + 30), fill=(255, 255, 255, 160))
+                c = im.convert("RGBA"); c.alpha_composite(lay.filter(ImageFilter.GaussianBlur(3))); c.alpha_composite(lay)
+                im = c.convert("RGB"); st["last"] = im
+                if dt < 0.12: im = scaled_about(im, 1 + 0.04 * (1 - dt / 0.12), cx, cy)   # impact shake
+            else:
+                frz = st.get("last", im); q = dt - brk; c = im.convert("RGBA")
+                for i in range(len(rays)):
+                    A, B = rays[i], rays[(i + 1) % len(rays)]
+                    poly = A[:8] + B[:8][::-1]
+                    m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).polygon(poly, fill=255)
+                    sh = frz.convert("RGBA"); sh.putalpha(m)
+                    ang = (i % 2 * 2 - 1) * 40 * q; dx = (A[3][0] - cx) * 0.9 * q; dy = (A[3][1] - cy) * 0.6 * q + 1800 * q * q
+                    sh = sh.rotate(ang, center=(A[2][0], A[2][1]), resample=Image.BILINEAR).transform((W, H), Image.AFFINE, (1, 0, -dx, 0, 1, -dy), resample=Image.BILINEAR)
+                    c.alpha_composite(sh)
+                im = c.convert("RGB")
         elif k == "frontpage":
             q = fin * fout; pg = cache(("fp", e.get("name"), e.get("head"), e.get("sub"), e.get("date")), lambda: front_page(e))
             ph = Image.blend(im, im.convert("L").convert("RGB"), 0.85 * q)
