@@ -15,6 +15,20 @@ cfg = {"fx": [ {"k": "<kind>", "t0": a, "t1": b, ...}, ... ]}
   chart      «chart grow»: glowing line chart draws across, pts=[[x,y],..] (0..1), col=[r,g,b], y0/y1 area
   zoomthru   «zoom-through cut»: punch fast into point cx,cy (0..1) and fade to black over the last 0.25 s
   orbit      «orbit»: PNG cards (imgs=[paths]) circle around the person, passing behind on the far side, w=230
+ --- added after the «33 effects» reel (Dec 2026) ---
+  slider     before/after wipe: a glowing line + round handle sweeps right->left; right side = «before».
+             before="grade" (dull, grey copy of the live shot, default) | path to a video (bt0= start time in it) | image;
+             labels=["قبل","بعد"], col=[r,g,b] handle/pill colour, hold=0.6 (s still at the start), x_end=0.5 (stop point 0..1)
+  label      tracked label: pill text + line + ring that follows a point (optical flow) from x,y (pixels at t0);
+             text, col=[r,g,b], fg=[r,g,b], dy=-230 (pill above the point), size=64
+  rip        paper-rip transition: the frame at t0 freezes and tears down a jagged line, halves fly apart and
+             reveal the live shot (put t0 right on the shot cut, t1 = t0+0.7)
+  wordmask   person inside a word: solid bg col=[r,g,b], huge word whose letters show the scene (tint=0.6 grey, dark=0.55),
+             the person on top; text, font, size=760, y=640, top="small line" (above, in fg colour)
+  tunnel     type tunnel: the room becomes a tunnel of the repeated word scrolling toward a vanishing point
+             behind the person; text, col=[r,g,b] letters, bg=[r,g,b], speed=1.0, vy=0.42 (vanish y 0..1)
+  frontpage  front page: the shot shrinks into a newspaper front page (photo in black & white),
+             name="جريدة تبوك", head="headline", sub="small line", date="الأحد ٢٨ ديسمبر"
 """
 import json, math, os, subprocess, sys
 import numpy as np
@@ -27,7 +41,9 @@ FONTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fonts")
 FX = json.load(open(CFG))["fx"]
 CFG_DIR = os.path.dirname(os.path.abspath(CFG))
 fps = eval(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", SRC], capture_output=True, text=True).stdout.strip() or "30")
-MASK_KINDS = {"behind", "sticker", "papercut", "vertigo", "window", "orbit"}
+MASK_KINDS = {"behind", "sticker", "papercut", "vertigo", "window", "orbit", "wordmask", "tunnel"}
+STATE = {}   # per-effect state across frames (tracking, frozen frame, before-video reader)
+LAST = {"im": None}
 _ses = None
 
 
@@ -177,6 +193,50 @@ def ransom_tile(ch, i, size=150):
     return out
 
 
+def pill(txt, bg, fg, size):
+    f = font("tajawal", size); m = text_mask(txt, f)
+    w, h = m.width + 30, m.height - 10
+    sp = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(sp)
+    sh = Image.new("RGBA", (w, h), (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle((8, 14, w - 8, h - 2), h // 2, fill=(0, 0, 0, 110))
+    sp.alpha_composite(sh.filter(ImageFilter.GaussianBlur(8)))
+    d.rounded_rectangle((4, 4, w - 6, h - 10), (h - 14) // 2, fill=tuple(bg) + (255,))
+    t = Image.new("RGBA", m.size, tuple(fg) + (255,)); t.putalpha(m); sp.alpha_composite(t, (15, -8))
+    return sp
+
+
+def tunnel_tex(txt, col, bg):
+    f = font("lalezar", 210); m = text_mask(txt + "  ", f)
+    rows = []
+    for r in range(4):
+        row = Image.new("RGB", (m.width * 3, m.height - 60), bg)
+        tc = Image.new("RGB", m.size, col if r % 2 == 0 else tuple(int(v * 0.55 + b * 0.45) for v, b in zip(col, bg)))
+        for k in range(3): row.paste(tc, (k * m.width - (m.width // 2 if r % 2 else 0), -30), m)
+        rows.append(row)
+    tex = Image.new("RGB", (rows[0].width, sum(r_.height for r_ in rows)), bg); y = 0
+    for r_ in rows: tex.paste(r_, (0, y)); y += r_.height
+    return tex
+
+
+def front_page(e):
+    pg = Image.new("RGB", (W, H), (242, 236, 222)); d = ImageDraw.Draw(pg)
+    def ctext(txt, kind, size, y, col=(25, 22, 20), maxw=900):
+        m = fit_mask(txt, kind, size, maxw); c = Image.new("RGB", m.size, col); pg.paste(c, (int(W / 2 - m.width / 2), int(y)), m); return m.height
+    ctext(e.get("name", "جريدة تبوك"), "amiri", 170, 120)
+    d.line([(70, 365), (W - 70, 365)], fill=(25, 22, 20), width=6); d.line([(70, 378), (W - 70, 378)], fill=(25, 22, 20), width=2)
+    ctext(e.get("date", ""), "tajawal", 40, 372, (90, 80, 70))
+    ctext(e.get("head", ""), "lalezar", 120, 420, (25, 22, 20), 920)
+    d.rectangle((105, 615, W - 105, 620 + int(860 * H / W * 0.62) + 5), outline=(25, 22, 20), width=3)
+    yb = 620 + int(860 * H / W * 0.62) + 30
+    if e.get("sub"): yb += ctext(e["sub"], "tajawal", 58, yb, (60, 50, 45), 900) - 40
+    rng = np.random.default_rng(3)
+    for col_x in (110, 400, 690):
+        for i in range(14):
+            y = yb + 30 + i * 34
+            if y > H - 90: break
+            d.rectangle((col_x, y, col_x + int(rng.uniform(200, 280)), y + 12), fill=(150, 140, 128))
+    return pg
+
+
 def rounded(im, r):
     m = Image.new("L", im.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), r, fill=255)
     o = im.convert("RGBA"); o.putalpha(m); return o
@@ -293,6 +353,119 @@ def apply(im, t, pm_get):
                 x = cx + e.get("rx", 380) * math.cos(a); y = cy + e.get("ry", 120) * math.sin(a); depth = math.sin(a)
                 put(front if depth > 0 else back, card, x, y, fin * fout, 0.75 + 0.25 * depth)
             im = over_person(im, back, pm); c = im.convert("RGBA"); c.alpha_composite(front); im = c.convert("RGB")
+        elif k == "slider":
+            col = tuple(e.get("col", [255, 210, 40])); hold = e.get("hold", 0.6)
+            before = e.get("before", "grade")
+            if before == "grade":
+                g = im.convert("L").convert("RGB"); b_im = Image.blend(g, im, 0.25)
+                b_im = Image.eval(b_im, lambda v: int(v * 0.82 + 10))
+            elif before.lower().endswith((".png", ".jpg", ".jpeg")):
+                b_im = cache(("sb", before), lambda: Image.open(os.path.join(CFG_DIR, before)).convert("RGB").resize((W, H)))
+            else:
+                import cv2
+                st = STATE.setdefault(id(e), {})
+                if "cap" not in st:
+                    st["cap"] = cv2.VideoCapture(os.path.join(CFG_DIR, before)); st["cap"].set(cv2.CAP_PROP_POS_MSEC, 1000 * (e.get("bt0", 0) + dt))
+                ok, fr = st["cap"].read()
+                if ok: st["last"] = Image.fromarray(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)).resize((W, H))
+                b_im = st.get("last", im)
+            p = ease(max(0.0, dt - hold) / max(0.3, dur - hold - 0.5)) if dur > hold else 1
+            xe = e.get("x_end", 0.5); x = int(W * (1 - (1 - xe) * p)) if e.get("x_start") is None else int(W * (e["x_start"] + (xe - e["x_start"]) * p))
+            out = im.copy(); out.paste(b_im.crop((x, 0, W, H)), (x, 0))
+            c = out.convert("RGBA"); lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+            d.rectangle((x - 3, 0, x + 3, H), fill=(255, 255, 255, int(255 * fout)))
+            glow = lay.filter(ImageFilter.GaussianBlur(10)); c.alpha_composite(glow)
+            hy = e.get("hy", H * 0.55); d.ellipse((x - 46, hy - 46, x + 46, hy + 46), fill=col + (int(255 * fout),), outline=(255, 255, 255, int(255 * fout)), width=6)
+            for sgn in (-1, 1): d.polygon([(x + sgn * 30, hy), (x + sgn * 12, hy - 14), (x + sgn * 12, hy + 14)], fill=(20, 20, 20, int(255 * fout)))
+            c.alpha_composite(lay)
+            lb = e.get("labels", ["قبل", "بعد"]); ly = e.get("ly", 400)
+            for txt, cx_, show in ((lb[0], (x + W) / 2, x < W - 160), (lb[1], x / 2, x > 160)):
+                if not show: continue
+                sp = cache(("sl", txt, col), lambda txt=txt: pill(txt, col, (20, 20, 20), 70))
+                put(c, sp, cx_, ly, fin * fout)
+            im = c.convert("RGB")
+        elif k == "label":
+            import cv2
+            st = STATE.setdefault(id(e), {})
+            g = cv2.cvtColor(np.asarray(im.resize((W // 2, H // 2))), cv2.COLOR_RGB2GRAY)
+            if "pt" not in st: st["pt"] = np.array([[[e["x"] / 2, e["y"] / 2]]], np.float32)
+            elif "g" in st:
+                nxt, ok, _ = cv2.calcOpticalFlowPyrLK(st["g"], g, st["pt"], None, winSize=(41, 41), maxLevel=3)
+                if ok is not None and ok[0][0] == 1: st["pt"] = 0.6 * nxt + 0.4 * st["pt"]
+            st["g"] = g; px, py = float(st["pt"][0][0][0]) * 2, float(st["pt"][0][0][1]) * 2
+            col = tuple(e.get("col", [255, 210, 40])); fg = tuple(e.get("fg", [20, 20, 20])); dy = e.get("dy", -230)
+            sp = cache(("lb", e["text"], col, fg), lambda: pill(e["text"], col, fg, e.get("size", 64)))
+            c = im.convert("RGBA"); lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+            a = int(255 * fin * fout); ty = py + dy * fin
+            d.line([(px, py - 22), (px, ty + sp.height / 2 - 8)], fill=(255, 255, 255, a), width=5)
+            d.ellipse((px - 22, py - 22, px + 22, py + 22), outline=(255, 255, 255, a), width=6)
+            c.alpha_composite(lay); put(c, sp, min(max(px, sp.width / 2 + 20), W - sp.width / 2 - 20), ty, fin * fout, 0.6 + 0.4 * fin)
+            im = c.convert("RGB")
+        elif k == "rip":
+            st = STATE.setdefault(id(e), {})
+            if "frz" not in st: st["frz"] = (LAST["im"] if LAST["im"] is not None and not PREV else grab(max(0, e["t0"] - 1 / fps))).copy()
+            frz = st["frz"]; p = ease(dt / dur) if dt > 0.08 else 0
+            rng = np.random.default_rng(7); ys = np.linspace(0, H, 40); xs = W / 2 + rng.uniform(-55, 55, 40)
+            edge = [(float(x_), float(y_)) for x_, y_ in zip(xs, ys)]
+            c = im.convert("RGBA")
+            for side in (-1, 1):
+                m = Image.new("L", (W, H), 0); poly = ([(0, 0)] + edge + [(0, H)]) if side < 0 else ([(W, 0)] + edge + [(W, H)])
+                ImageDraw.Draw(m).polygon(poly, fill=255)
+                white = m.filter(ImageFilter.MaxFilter(15))
+                half = Image.new("RGBA", (W, H), (250, 247, 240, 255)); half.putalpha(white)
+                ph = frz.convert("RGBA"); ph.putalpha(m); half.alpha_composite(ph)
+                ang = side * 14 * p; sh_x = side * W * 0.75 * p
+                half = half.rotate(ang, resample=Image.BILINEAR, center=(W / 2, H)).transform((W, H), Image.AFFINE, (1, 0, -sh_x, 0, 1, 0), resample=Image.BILINEAR)
+                shd = Image.new("RGBA", (W, H), (0, 0, 0, 255)); shd.putalpha(half.split()[3].filter(ImageFilter.GaussianBlur(22)).point(lambda v: v * 120 // 255))
+                c.alpha_composite(shd, (int(side * 12), 18)); c.alpha_composite(half)
+            im = c.convert("RGB")
+        elif k == "wordmask":
+            pm = pm_get(); bgc = tuple(e.get("col", [255, 210, 40])); kind = e.get("font", "lalezar")
+            m = cache(("wm", e["text"], kind, e.get("size", 520)), lambda: fit_mask(e["text"], kind, e.get("size", 760), 1060))
+            letters = Image.new("L", (W, H), 0); s_ = 1.25 - 0.25 * fin
+            mm = m.resize((int(m.width * s_), int(m.height * s_)))
+            letters.paste(mm, (int(W / 2 - mm.width / 2), int(e.get("y", 640) - mm.height / 2)))
+            inside = Image.eval(Image.blend(im, im.convert("L").convert("RGB"), e.get("tint", 0.6)), lambda v: int(v * e.get("dark", 0.55)))
+            bg = Image.new("RGB", (W, H), bgc); bg = Image.composite(inside, bg, letters)
+            if e.get("top"):
+                tsp = cache(("wt", e["top"]), lambda: colour(fit_mask(e["top"], "tajawal", 80), tuple(e.get("fg", [20, 20, 20])), 0))
+                bc = bg.convert("RGBA"); put(bc, tsp, W / 2, e.get("ty", 380), fin); bg = bc.convert("RGB")
+            scene = Image.composite(im, bg, pm)
+            im = Image.blend(im, scene, fin * fout) if fin * fout < 1 else scene
+        elif k == "tunnel":
+            import cv2
+            pm = pm_get(); col = tuple(e.get("col", [255, 210, 40])); bgc = tuple(e.get("bg", [12, 12, 12]))
+            tex = cache(("tt", e["text"], col, bgc), lambda: tunnel_tex(e["text"], col, bgc))
+            sh = int((dt * e.get("speed", 1.0) * 380) % tex.width)
+            strip = np.asarray(tex.transform(tex.size, Image.AFFINE, (1, 0, -sh, 0, 1, 0), resample=Image.NEAREST, fillcolor=bgc))
+            strip = np.concatenate([np.roll(np.asarray(tex), sh, 1)], 1)
+            vx, vy = W / 2, H * e.get("vy", 0.42); hw, hh = 150, 170
+            out = np.zeros((H, W, 3), np.uint8); out[:] = bgc
+            th, tw = strip.shape[:2]; src = np.float32([[0, 0], [tw, 0], [tw, th], [0, th]])
+            walls = [[(0, 0), (W, 0), (vx + hw, vy - hh), (vx - hw, vy - hh)],
+                     [(W, 0), (W, H), (vx + hw, vy + hh), (vx + hw, vy - hh)],
+                     [(W, H), (0, H), (vx - hw, vy + hh), (vx + hw, vy + hh)],
+                     [(0, H), (0, 0), (vx - hw, vy - hh), (vx - hw, vy + hh)]]
+            for q in walls:
+                Mx = cv2.getPerspectiveTransform(src, np.float32(q))
+                wimg = cv2.warpPerspective(strip, Mx, (W, H), flags=cv2.INTER_LINEAR)
+                wm = cv2.warpPerspective(np.full((th, tw), 255, np.uint8), Mx, (W, H))
+                out[wm > 0] = wimg[wm > 0]
+            yy, xx = np.mgrid[0:H, 0:W]; dist = np.hypot((xx - vx) / W, (yy - vy) / H)
+            fog = np.clip(1.2 - dist * 2.2, 0, 1)[..., None]
+            out = (out * (1 - fog * 0.75) + np.array(bgc) * fog * 0.75).astype(np.uint8)
+            scene = Image.composite(im, Image.fromarray(out), pm)
+            im = Image.blend(im, scene, fin * fout) if fin * fout < 1 else scene
+        elif k == "frontpage":
+            q = fin * fout; pg = cache(("fp", e.get("name"), e.get("head"), e.get("sub"), e.get("date")), lambda: front_page(e))
+            ph = Image.blend(im, im.convert("L").convert("RGB"), 0.85 * q)
+            pw, phh = 860, int(860 * H / W * 0.62); y0 = int(H * 0.12)
+            page = pg.copy(); page.paste(ph.crop((0, y0, W, y0 + int(W * phh / pw))).resize((pw, phh)), (110, 620))
+            z = W / pw + (0.9 - W / pw) * q; pcx, pcy = 110 + pw / 2, 620 + phh / 2      # zoom about the photo centre
+            zp = page.transform((W, H), Image.AFFINE, (1 / z, 0, pcx - (W / 2) / z, 0, 1 / z, pcy - (H / 2) / z), resample=Image.BILINEAR, fillcolor=(38, 34, 30))
+            zp = zp.rotate(-2.5 * q, resample=Image.BILINEAR, fillcolor=(38, 34, 30))
+            im = Image.blend(im, zp, min(1.0, q * 1.6))
+    LAST["im"] = im if not PREV else None
     return im
 
 
