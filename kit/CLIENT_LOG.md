@@ -136,3 +136,4 @@
 - Dec 2026 · tetra9 · «9.99» عدّاد ذهبي يعدّ من 0 + لمعتين (بدل المجسّم)
 - Dec 2026 · tetra10 · + ألعاب نارية ذهبية بكسل (بكسل إف إكس firework-burst) تنفجر ورا العدّاد
 - Dec 2026 · hakiba · ثيرمال إياز (32: شاشة متجمدة + قالب ثلج + ثيرمومتر يبرد ثم يدفى على القفازات) + أبو زيد POP2 كحلي/أزرق ثلجي · hook «برد تبوك» على قالب ثلج · main move: frost + thermo (first use) · ending: alhakiba.com search bar + «الدال على الخير كفاعله»
+- Dec 2026 · mercato_burst · ميركاتو: clothes burst from under the presenter when he lands his jump at the storefront (new `kit/tools/burst_under.py`, Noto clothing emoji + Mercato magenta/green/blue tints, behind-person mask, sideways front pieces, landing shake + dust, clothes rain after) · hook = the jump · ending = still walking toward camera (4.5 s test)
