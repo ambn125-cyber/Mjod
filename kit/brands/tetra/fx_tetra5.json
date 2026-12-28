@@ -1,0 +1,4 @@
+{"fx":[
+ {"k":"behind","t0":4.34,"t1":6.74,"text":"تترا","col":[225,30,40],"enter":"rise","exit":"zoom","y":830,"size":480},
+ {"k":"orbit","t0":26.08,"t1":27.84,"imgs":["dishes/b_penne.png","dishes/b_spag.png","dishes/b_fett.png"],"w":300,"rx":400,"ry":110,"cy":0.25,"speed":2.2}
+]}
