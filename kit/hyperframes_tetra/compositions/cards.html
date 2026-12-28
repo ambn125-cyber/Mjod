@@ -1,0 +1,64 @@
+<template>
+  <style>
+    @font-face { font-family: "TajawalB"; src: url("assets/fonts/Tajawal-Black.ttf"); }
+    @font-face { font-family: "TajawalX"; src: url("assets/fonts/Tajawal-ExtraBold.ttf"); }
+    #root { position: absolute; inset: 0; overflow: visible; }
+    .chip { position: absolute; left: 130px; width: 740px; text-align: center; opacity: 0; }
+    .chip > span { display: inline-flex; align-items: center; gap: 18px; direction: rtl; padding: 14px 34px 18px;
+      border-radius: 999px; background: rgba(18,18,24,.78); border: 2px solid rgba(255,255,255,.22);
+      backdrop-filter: blur(18px); box-shadow: 0 18px 40px rgba(0,0,0,.45); font-family: "TajawalB"; font-size: 58px; color: #fff; }
+    .chip b { color: #ffcd28; font-weight: 400; }
+    .chip img { height: 74px; border-radius: 16px; }
+    #price { top: 400px; }
+    #brand { top: 400px; }
+    #board { position: absolute; left: 130px; top: 380px; transform-origin: 50% 50%; width: 740px; height: 400px; border-radius: 40px; opacity: 0;
+      background: rgba(14,14,20,.80); border: 2px solid rgba(255,255,255,.16); box-shadow: 0 30px 70px rgba(0,0,0,.5); }
+    #board .t { position: absolute; top: 26px; left: 0; width: 740px; text-align: center; font-family: "TajawalX"; font-size: 40px; color: rgba(255,255,255,.7); direction: rtl; }
+    .bowl { position: absolute; top: 95px; width: 180px; opacity: 0; }
+    .bowl img { width: 180px; display: block; filter: drop-shadow(0 14px 20px rgba(0,0,0,.6)); }
+    .bowl div { font-family: "TajawalX"; font-size: 36px; color: #fff; text-align: center; margin-top: 4px; direction: rtl; }
+    #b1 { left: 530px; } #b2 { left: 280px; } #b3 { left: 30px; }
+    .arr { position: absolute; top: 160px; width: 70px; height: 40px; opacity: 0; }
+    #a1 { left: 465px; } #a2 { left: 215px; }
+    #total { position: absolute; left: 0; width: 740px; top: 315px; text-align: center; opacity: 0; direction: rtl;
+      font-family: "TajawalB"; font-size: 52px; color: #fff; }
+    #total b { color: #fff; background: #d91f2a; border-radius: 16px; padding: 0 18px 6px; font-weight: 400; }
+    #dish { top: 360px; }
+  </style>
+  <div id="root" data-composition-id="cards" data-width="1080" data-height="1920">
+    <div id="price" class="chip"><span><b>9.99</b> ريال بس</span></div>
+    <div id="brand" class="chip"><span><img src="assets/logo_card.png" alt="" /> تترا بيتزا</span></div>
+    <div id="board">
+      <div class="t">ثلاث نكهات بطبق واحد</div>
+      <div id="b1" class="bowl"><img src="assets/b_penne.png" alt="" /><div>بيني</div></div>
+      <svg id="a1" class="arr" viewBox="0 0 90 40"><path d="M86 20 H8 M24 6 L8 20 L24 34" stroke="#ffcd28" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div id="b2" class="bowl"><img src="assets/b_spag.png" alt="" /><div>سباغيتي</div></div>
+      <svg id="a2" class="arr" viewBox="0 0 90 40"><path d="M86 20 H8 M24 6 L8 20 L24 34" stroke="#ffcd28" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div id="b3" class="bowl"><img src="assets/b_fett.png" alt="" /><div>فتوتشيني</div></div>
+      <div id="total">باستا تريو بـ <b>9.99</b></div>
+    </div>
+    <div id="dish" class="chip"><span>🌶 بيني <b>حارّة شوي</b></span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // chips: spring in, fade out
+    const chip = (sel, a, b) => {
+      tl.fromTo(sel, { opacity: 0, y: 30, scale: 0.7 }, { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: "back.out(2.2)" }, a);
+      tl.to(sel, { opacity: 0, y: -16, duration: 0.25, ease: "power2.in" }, b - 0.25);
+      tl.set(sel, { opacity: 0 }, b);
+    };
+    chip("#price", 0.68, 2.70);
+    chip("#brand", 4.40, 6.70);
+    // board: lands, bowls pop right→left with shrinking gaps, arrows draw, total stamps
+    tl.fromTo("#board", { opacity: 0, y: 50, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "power3.out" }, 8.85);
+    [["#b1", 9.15], ["#b2", 9.45], ["#b3", 9.70]].forEach(([s, t]) =>
+      tl.fromTo(s, { opacity: 0, y: 40, scale: 0.5 }, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "back.out(2.6)" }, t));
+    [["#a1", 9.35], ["#a2", 9.60]].forEach(([s, t]) =>
+      tl.fromTo(s, { opacity: 0, x: 20 }, { opacity: 1, x: 0, duration: 0.22, ease: "power2.out" }, t));
+    tl.fromTo("#total", { opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power4.out" }, 10.0);
+    tl.to("#board", { opacity: 0, y: -30, duration: 0.3, ease: "power2.in" }, 10.5);
+    tl.set("#board", { opacity: 0 }, 10.75);
+    chip("#dish", 10.85, 14.20);
+    window.__timelines["cards"] = tl;
+  </script>
+</template>

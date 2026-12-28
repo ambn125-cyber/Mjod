@@ -1,0 +1,39 @@
+<template>
+  <style>
+    @font-face { font-family: "TajawalB"; src: url("assets/fonts/Tajawal-Black.ttf"); }
+    #root { position: absolute; inset: 0; overflow: visible; }
+    .grp { position: absolute; left: 110px; width: 780px; top: 1090px; text-align: center; direction: rtl; opacity: 0; overflow: visible; }
+    .w { display: inline-block; font-family: "TajawalB"; font-size: 62px; color: #fff; margin: 0 13px;
+         text-shadow: 0 4px 18px rgba(0,0,0,.65), 0 0 2px rgba(0,0,0,.9); opacity: .38; }
+    .k { color: #ffcd28; }
+    .kb { color: #fff; background: #d91f2a; border-radius: 18px; padding: 0 22px 8px; text-shadow: none; }
+  </style>
+  <div id="root" data-composition-id="caps" data-width="1080" data-height="1920">
+    <div id="g1" class="grp"><span class="w">خذلك</span> <span class="w">باستا</span> <span class="w k">بتسعة</span> <span class="w">ريال</span></div>
+    <div id="g2" class="grp"><span class="w">وتسعة</span> <span class="w k">وتسعين</span> <span class="w">يالله</span></div>
+    <div id="g3" class="grp"><span class="w">اليوم</span> <span class="w">جاي</span> <span class="w">أجرب</span> <span class="w k">عرض</span></div>
+    <div id="g4" class="grp"><span class="w kb">تترا</span> <span class="w">بيتزا</span></div>
+    <div id="g5" class="grp"><span class="w">باستا</span> <span class="w k">تريو</span> <span class="w">تترا</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const G = [
+      ["#g1", 0.10, 1.22, [0.10, 0.30, 0.68, 0.94]],
+      ["#g2", 1.22, 2.70, [1.22, 1.56, 1.86]],
+      ["#g3", 3.00, 4.40, [3.04, 3.64, 3.84, 4.16]],
+      ["#g4", 4.40, 5.06, [4.40, 4.68]],
+      ["#g5", 5.06, 6.70, [5.06, 5.42, 5.72]],
+    ];
+    for (const [sel, a, b, ws] of G) {
+      const g = document.querySelector(sel), words = g.querySelectorAll(".w");
+      tl.fromTo(g, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.18, ease: "power3.out" }, a);
+      words.forEach((w, i) => {
+        const big = w.classList.contains("k") || w.classList.contains("kb");
+        tl.fromTo(w, { opacity: 0.38, scale: big ? 0.8 : 0.96 }, { opacity: 1, scale: big ? 1.06 : 1, duration: big ? 0.22 : 0.12, ease: big ? "back.out(3)" : "power2.out" }, ws[i]);
+      });
+      tl.to(g, { opacity: 0, duration: 0.12, ease: "power2.in" }, b - 0.12);
+      tl.set(g, { opacity: 0, visibility: "hidden" }, b);
+    }
+    window.__timelines["caps"] = tl;
+  </script>
+</template>
