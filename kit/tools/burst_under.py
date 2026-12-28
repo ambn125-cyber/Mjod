@@ -21,6 +21,8 @@ def tint(im, col):
     c = np.array(col, np.float32)[None, None]; rgb = np.clip(c * (0.35 + 0.9 * g), 0, 255)
     return Image.fromarray(np.dstack([rgb, a[..., 3:]]).astype(np.uint8), "RGBA")
 base = [Image.open(p).convert("RGBA") for p in cfg["sprites"]]
+if cfg.get("pop_sprites"):  # real cut-outs from footage: a bit more contrast / colour / sharpness so details read when small
+    base = [Image.merge("RGBA", (*ImageEnhance.Sharpness(ImageEnhance.Color(ImageEnhance.Contrast(b.convert("RGB")).enhance(1.12)).enhance(1.25)).enhance(1.6).split(), b.split()[3])) for b in base]
 SPR = list(base)
 for col in cfg.get("tint", []):
     for im in base[:cfg.get("tint_n", 4)]: SPR.append(tint(im, col))
@@ -59,12 +61,15 @@ def wipe_draw(canvas, t):
     for q in WS:
         a0 = tc - ti + q["d"]
         if t < a0 or t > tc + to: continue
+        sp = WP.get("spiral", 0.0)  # radians the wave turns around the centre (a vortex) — 0 = straight rush
+        R0 = math.hypot(q["px"] - W / 2, q["py"] - H / 2); A0 = math.atan2(q["py"] - H / 2, q["px"] - W / 2)
         if t <= tc:
             u = (t - a0) / max(0.05, tc - a0); u = u * u * (3 - 2 * u)
-            x = W / 2 + (q["px"] - W / 2) * u; y = H * 0.62 + (q["py"] - H * 0.62) * u; sc = 0.3 + (q["s"] - 0.3) * u
+            ang = A0 - sp * (1 - u); rr = R0 * u
+            x = W / 2 + math.cos(ang) * rr; y = H / 2 + math.sin(ang) * rr + (1 - u) * H * 0.12; sc = 0.3 + (q["s"] - 0.3) * u
         else:
-            v = (t - tc) / to; v = v * v
-            x = q["px"] + math.cos(q["a"]) * v * 1500; y = q["py"] + math.sin(q["a"]) * v * 1700; sc = q["s"] * (1 + v * 0.8)
+            v = (t - tc) / to; ang = A0 + sp * 0.8 * v; rr = R0 + v * v * 1700
+            x = W / 2 + math.cos(ang) * rr; y = H / 2 + math.sin(ang) * rr; sc = q["s"] * (1 + v * 0.8)
         paste(canvas, q, (x, y, sc, q["rot"] + q["vr"] * (t - a0), 1), SIZE)
 def zoom_blur(im, k):
     acc = np.array(im.convert("RGB"), np.float32); n = 1
@@ -142,6 +147,17 @@ while True:
         for wt in cfg.get("whip", []):
             if abs(t - wt) < 0.15: fr = zoom_blur(fr, 0.22 * (1 - abs(t - wt) / 0.15))
         wl = Image.new("RGBA", (W, H)); wipe_draw(wl, t); fr.alpha_composite(wl)
+        SW = cfg.get("swirl")  # {"t": cut, "dur": 0.4, "deg": 70}: the frame spins up into the cut and unwinds on the next shot (spin blur)
+        if SW and abs(t - SW["t"]) < SW.get("dur", 0.4):
+            dd = SW.get("dur", 0.4); u = 1 - abs(t - SW["t"]) / dd; e = u ** 2.2; deg = SW.get("deg", 70)
+            th = deg * e * (1 if t < SW["t"] else -1); spd = deg * 2.2 * u ** 1.2 / dd / 30 * 3
+            z = 1.0 + 0.95 * min(1, abs(th) / 45) * 0.8 + 0.1 * e; acc = None; k = 11
+            for j in range(k):
+                a_ = th + spd * (j / (k - 1) - 0.5)
+                r_ = fr.rotate(a_, resample=Image.BILINEAR, center=(W / 2, H / 2)).resize((int(W * z), int(H * z)), Image.BILINEAR)
+                l = (r_.width - W) // 2; tp = (r_.height - H) // 2; c_ = np.array(r_.crop((l, tp, l + W, tp + H)).convert("RGB"), np.float32)
+                acc = c_ if acc is None else acc + c_
+            fr = Image.fromarray((acc / k).astype(np.uint8)).convert("RGBA")
         if 0 <= dt < 0.35 and SHK:
             a_ = SHK * (1 - dt / 0.35); ox = int(a_ * math.sin(dt * 90)); oy = int(a_ * math.cos(dt * 70))
             z = 1 + 0.05 * (1 - dt / 0.35)
