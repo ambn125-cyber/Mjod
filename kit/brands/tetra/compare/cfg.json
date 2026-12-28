@@ -1,0 +1,6 @@
+{"title": "كم يطلع عليك الطبق؟", "sub": "باستا تريو · تترا بيتزا", "unit": "ريال", "theme": "sunset",
+ "theme_colors": {"bg": [170, 22, 32], "bg2": [70, 6, 12], "grid": [255, 160, 120], "ink": [255, 246, 235], "tint": null},
+ "accent": [255, 205, 40], "human": 0, "scale": false, "hold": 0.9, "move": 0.6, "end": 1.7,
+ "items": [{"name": "طبق واحد", "value": 3.33, "img": "stack1.png"},
+           {"name": "طبقين", "value": 6.66, "img": "stack2.png"},
+           {"name": "3 أطباق", "value": 9.99, "img": "stack3.png"}]}

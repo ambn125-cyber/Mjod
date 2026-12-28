@@ -23,7 +23,7 @@ F_H = os.path.join(FD, "Lalezar-Regular.ttf"); F_S = os.path.join(FD, "Tajawal-E
 THEMES = {"blueprint": dict(bg=(14, 40, 92), bg2=(8, 22, 58), grid=(70, 120, 200), ink=(225, 238, 255), tint=(150, 200, 255)),
           "sunset": dict(bg=(220, 110, 60), bg2=(60, 20, 50), grid=(255, 190, 140), ink=(255, 246, 235), tint=None),
           "museum": dict(bg=(232, 226, 214), bg2=(196, 188, 172), grid=(160, 150, 135), ink=(40, 34, 28), tint=None)}
-TH = THEMES[C.get("theme", "blueprint")]; ACC = tuple(C.get("accent", [255, 196, 40])); UNIT = C.get("unit", "م")
+TH = dict(THEMES[C.get("theme", "blueprint")], **{k: (tuple(v) if v else None) for k, v in C.get("theme_colors", {}).items()}); ACC = tuple(C.get("accent", [255, 196, 40])); UNIT = C.get("unit", "م")
 HOLD, MOVE, END = C.get("hold", 1.2), C.get("move", 0.7), C.get("end", 2.5)
 GROUND = H * 0.80; TOPY = H * 0.30                 # the tallest item reaches TOPY when the camera is pulled back
 ease = lambda x: (lambda p: p * p * (3 - 2 * p))(max(0.0, min(1.0, x)))
@@ -38,7 +38,7 @@ def pill(lines, bg, fg):
     y = 8
     for i in ims: p.alpha_composite(i, ((w - i.width) // 2, y)); y += i.height
     return p
-def fmt(v): return f"{v:,.1f}".rstrip("0").rstrip(".") if v != int(v) else f"{int(v):,}"
+def fmt(v): return f"{v:,.2f}".rstrip("0").rstrip(".") if v != int(v) else f"{int(v):,}"
 
 def load_item(it):
     p = os.path.join(D, it["img"]); im = Image.open(p).convert("RGBA")
@@ -94,6 +94,7 @@ def header(scale_n):
     d.rounded_rectangle((0, 0, p.width - 1, p.height - 1), 18, fill=TH["bg2"] + (215,), outline=TH["ink"] + (90,), width=2)
     t1 = text(C.get("title", ""), font(F_H, 78), TH["ink"] + (255,)); p.alpha_composite(t1, (p.width - t1.width - 24, 20))
     if C.get("sub"): t2 = text(C["sub"], font(F_S, 32), TH["ink"] + (170,)); p.alpha_composite(t2, (p.width - t2.width - 26, 118))
+    if not C.get("scale", True): return p
     d.line((250, 26, 250, 164), fill=TH["ink"] + (70,), width=2)
     s1 = text("المقياس", font(F_S, 28), TH["ink"] + (160,)); p.alpha_composite(s1, (125 - s1.width // 2, 30))
     s2 = text(f"1:{scale_n:,}", font(F_N, 54), ACC + (255,)); p.alpha_composite(s2, (125 - s2.width // 2, 76))

@@ -1,0 +1,32 @@
+{
+ "whoosh": {
+  "file": "kit/sfx/es_whoosh.wav",
+  "peak": 0.24,
+  "len": 0.39,
+  "db": -27,
+  "at": [
+   26.02,
+   30.4
+  ]
+ },
+ "pop": {
+  "file": "kit/sfx/es_pop.wav",
+  "peak": 0.03,
+  "len": 0.27,
+  "db": -26,
+  "at": [
+   26.05,
+   27.55,
+   29.05
+  ]
+ },
+ "chime": {
+  "file": "kit/sfx/es_chime.wav",
+  "peak": 0.07,
+  "len": 0.46,
+  "db": -30,
+  "at": [
+   29.1
+  ]
+ }
+}
