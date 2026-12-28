@@ -19,6 +19,9 @@ only**. They come from other creators' videos, so in client ads use the free-lic
 | `gold_shimmer.wav`, `gold_transition.wav` — bright shimmer + sweep | Hawl Al-Enaya «ذهب ذهب» reel | gold / prize / jewellery words and the light-leak transition | −4 to −8 dB | `mk_sparkle.mp3`, `es_shimmer.wav` |
 | `reel17_swish.wav`, `reel17_swish2.wav` — short swish 0.1–0.2 s | «17 video effects» reel | each new title card / effect change in a list | −4 to −6 dB | `es_swipe.wav` |
 | `reel17_thump.wav` — low thump 0.5 s | «17 video effects» reel | a hard cut to black / zoom-through | −3 dB | `es_boom.wav` |
+| `iaz_keyword_slam.wav` — short punchy hit 0.3 s (new) | Frankel perfume reel, «يفوّت العقل» | the last big keyword of the ad lands in red | −10 dB | `es_boom.wav` −20 / `mk_boom.mp3` |
+| `iaz_whip_blur.wav` — air whip 0.4 s (new) | winter mall reel (Riyadh Park) | the zoom-blur whip between two places (`WHIP`) | −8 dB | `es_whoosh.wav`, `mk_whoosh.mp3` |
+| `iaz_cut_swish.wav` — soft swish (new) | Almaha real-estate reel | shot change inside an interview | −12 dB | `es_swipe.wav` |
 
 Rules seen across the reels:
 - Talking-head promos (most of iaz): **music bed only**, very low; no hit on every caption. That matches the user's own
@@ -27,3 +30,11 @@ Rules seen across the reels:
   plain caption words or prices.
 - Event / place reels (Six Flags) use impacts + whooshes on beat cuts; food and shop reels don't.
 - The loud sound at the very end of every reel is TikTok's own outro — not part of the edit.
+
+### Last 6 reels (Dec 2026) — compared with the sounds already saved (spectral match ≥0.9 = same sound, not saved again)
+- **Almaha real estate:** a tiny tick (= `iaz_tick_icon`) on every caption word and icon that pops (📍 pin, ⏱ clock) in the first 10 s, then a soft sweep (≈ `gold_transition`) on each new feature keyword («خدمات مكتملة», «حريق وفايبر», «34 دقيقة»). The music beat is cut to the shots.
+- **Frankel perfume:** opening impact on the red hook line = same as `iaz_open_impact`; shimmer (= `gold_shimmer`) when he sprays; bright whoosh (= `iaz_whoosh_bright`) on each product-name pill; new `iaz_keyword_slam` on the final «يفوّت العقل».
+- **Winter mall (Riyadh Park):** opening thump (= `reel17_thump`) on the first frame and on the 🧢 icon pop; impacts (= `iaz_hit_intro2`) + new `iaz_whip_blur` on the whip transitions between places; ticks on the 📅 calendar icon and the date pill.
+- **Half Million café:** no SFX, only a soft music bed whose beat sits every 0.5 s (the hits found are the music).
+- **Taamini insurance + Sukuk camel festival:** no SFX at all, voice + music only.
+- So the rule holds: **ticks on icons, an impact on the hook, a whoosh on whip cuts, a shimmer on gold/spray moments; never on every word.**
