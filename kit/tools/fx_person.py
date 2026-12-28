@@ -27,6 +27,11 @@ cfg = {"fx": [ {"k": "<kind>", "t0": a, "t1": b, ...}, ... ]}
              the person on top; text, font, size=760, y=640, top="small line" (above, in fg colour)
   tunnel     type tunnel: the room becomes a tunnel of the repeated word scrolling toward a vanishing point
              behind the person; text, col=[r,g,b] letters, bg=[r,g,b], speed=1.0, vy=0.42 (vanish y 0..1)
+  wall       «VLOG wall» (@iaz.199 Chino reel): the word repeated in rows BEHIND the person; middle row solid col, the other
+             rows soft accent gradient + glow; letters fade in one by one; text="VLOG", rows=3, col, accent, y=330, size=260,
+             font="bebas"|"anton"|"lalezar"…, sub="اليوم" (small white word in front, over the middle row)
+  swoosh     glowing brush line that draws itself across the frame behind the person: pts=[[x,y],..] (0..1), col, width=34
+  pixel      attention on a sign / product: box=[x0,y0,x1,y1] turns into big pixels that resolve back to sharp + a soft glow
   frontpage  front page: the shot shrinks into a newspaper front page (photo in black & white),
              name="جريدة تبوك", head="headline", sub="small line", date="الأحد ٢٨ ديسمبر"
 """
@@ -41,7 +46,7 @@ FONTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fonts")
 FX = json.load(open(CFG))["fx"]
 CFG_DIR = os.path.dirname(os.path.abspath(CFG))
 fps = eval(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", SRC], capture_output=True, text=True).stdout.strip() or "30")
-MASK_KINDS = {"behind", "sticker", "papercut", "vertigo", "window", "orbit", "wordmask", "tunnel"}
+MASK_KINDS = {"wall", "swoosh", "behind", "sticker", "papercut", "vertigo", "window", "orbit", "wordmask", "tunnel"}
 STATE = {}   # per-effect state across frames (tracking, frozen frame, before-video reader)
 LAST = {"im": None}
 _ses = None
@@ -61,7 +66,8 @@ def ease(p):
 
 
 def font(kind, size):
-    f = {"lalezar": "Lalezar-Regular.ttf", "amiri": "Amiri-Bold.ttf", "tajawal": "Tajawal-Black.ttf"}.get(kind, kind)
+    f = {"lalezar": "Lalezar-Regular.ttf", "amiri": "Amiri-Bold.ttf", "tajawal": "Tajawal-Black.ttf", "bebas": "BebasNeue.ttf",
+         "anton": "Anton.ttf", "badeen": "BadeenDisplay-Regular.ttf", "ruqaa": "ArefRuqaa-Bold.ttf"}.get(kind, kind)
     return ImageFont.truetype(os.path.join(FONTS, f), size)
 
 
@@ -456,6 +462,56 @@ def apply(im, t, pm_get):
             out = (out * (1 - fog * 0.75) + np.array(bgc) * fog * 0.75).astype(np.uint8)
             scene = Image.composite(im, Image.fromarray(out), pm)
             im = Image.blend(im, scene, fin * fout) if fin * fout < 1 else scene
+        elif k == "wall":
+            pm = pm_get(); kind = e.get("font", "bebas"); size = e.get("size", 260); txt = e.get("text", "VLOG")
+            col = tuple(e.get("col", [255, 255, 255])); acc = tuple(e.get("accent", [70, 215, 140])); rows = e.get("rows", 3)
+            n_on = len(txt) if dt > 0.12 * len(txt) else int(dt / 0.12) + 1
+            lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); y0 = e.get("y", 330); gap = e.get("gap", size * 0.95)
+            for r in range(rows):
+                mid = r == rows // 2; part = txt[:n_on] + " " * (len(txt) - n_on)
+                m = cache(("wl", part, kind, size), lambda part=part: fit_mask(part, kind, size, 1060))
+                if mid: sp = cache(("wls", part, col), lambda m=m: colour(m, col, 120))
+                else:
+                    def mk(m=m):
+                        a = np.asarray(m).astype(np.float32) / 255; hh = a.shape[0]
+                        g = np.linspace(0, 1, hh)[:, None]
+                        rgb = np.dstack([np.full(a.shape, c_) * (0.75 + 0.25 * g) for c_ in acc])
+                        im_ = Image.fromarray(np.dstack([rgb, a * 255 * (0.35 + 0.45 * g)]).astype(np.uint8), "RGBA")
+                        gl = Image.new("RGBA", m.size, acc + (255,)); gl.putalpha(m.filter(ImageFilter.GaussianBlur(18)).point(lambda v: v * 110 // 255))
+                        gl.alpha_composite(im_); return gl
+                    sp = cache(("wlg", part, acc), mk)
+                put(lay, sp, W / 2, y0 + r * gap, fout * min(1, dt / 0.2))
+            im = over_person(im, lay, pm)
+            if e.get("sub") and dt > 0.12 * len(txt):
+                ss = cache(("wsub", e["sub"]), lambda: colour(fit_mask(e["sub"], "tajawal", e.get("sub_size", 90)), (255, 255, 255), 200))
+                c = im.convert("RGBA"); put(c, ss, e.get("sub_x", 0.6) * W, y0 + (rows // 2) * gap, fout, 1.3 - 0.3 * ease((dt - 0.12 * len(txt)) / 0.2)); im = c.convert("RGB")
+        elif k == "swoosh":
+            pm = pm_get(); col = tuple(e.get("col", [80, 225, 150])); wd = e.get("width", 34)
+            pts = [(x * W, y * H) for x, y in e.get("pts", [[-0.05, 0.2], [0.15, 0.35], [0.3, 0.42], [0.5, 0.36], [0.7, 0.42], [0.95, 0.38], [1.05, 0.3]])]
+            # smooth with Catmull-Rom
+            P = []
+            for i in range(len(pts) - 1):
+                p0 = pts[max(0, i - 1)]; p1 = pts[i]; p2 = pts[i + 1]; p3 = pts[min(len(pts) - 1, i + 2)]
+                for u in np.linspace(0, 1, 16, endpoint=False):
+                    P.append(tuple(0.5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * u + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * u * u + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * u ** 3) for j in (0, 1)))
+            P.append(pts[-1]); nshow = max(2, int(len(P) * ease(dt / e.get("draw", 0.6))))
+            lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+            d.line(P[:nshow], fill=col + (int(235 * fout),), width=wd, joint="curve")
+            for q in (P[0], P[nshow - 1]): d.ellipse((q[0] - wd / 2, q[1] - wd / 2, q[0] + wd / 2, q[1] + wd / 2), fill=col + (int(235 * fout),))
+            gl = lay.filter(ImageFilter.GaussianBlur(16)); out_ = Image.new("RGBA", (W, H), (0, 0, 0, 0)); out_.alpha_composite(gl); out_.alpha_composite(lay)
+            im = over_person(im, out_, pm)
+        elif k == "pixel":
+            x0, y0, x1, y1 = [int(v) for v in e["box"]]; p = dt / dur
+            blk = int(max(1, 46 * (1 - ease(min(1, max(0, (p - 0.15) / 0.55))))))
+            reg = im.crop((x0, y0, x1, y1))
+            if blk > 1: reg = reg.resize((max(1, reg.width // blk), max(1, reg.height // blk)), Image.BILINEAR).resize(reg.size, Image.NEAREST)
+            c = im.copy(); c.paste(reg, (x0, y0))
+            if blk > 1 and int(dt * 24) % 3 == 0:   # a few glitch slices
+                rng = np.random.default_rng(int(dt * 24))
+                for _ in range(3):
+                    yy = int(rng.uniform(y0, y1 - 10)); hh = int(rng.uniform(6, 18)); sh_ = int(rng.uniform(-30, 30))
+                    sl = c.crop((x0, yy, x1, yy + hh)); c.paste(sl, (x0 + sh_, yy))
+            im = c
         elif k == "frontpage":
             q = fin * fout; pg = cache(("fp", e.get("name"), e.get("head"), e.get("sub"), e.get("date")), lambda: front_page(e))
             ph = Image.blend(im, im.convert("L").convert("RGB"), 0.85 * q)

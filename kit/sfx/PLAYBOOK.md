@@ -1,0 +1,29 @@
+# دليل المؤثرات الصوتية (SFX playbook)
+
+Learned from the reference reels the user sent (Dec 2026). Each reel's voice/music was split with demucs
+(`python3 -m demucs --two-stems=vocals -n htdemucs -d cpu`), then the hits in `no_vocals` were found and the frame
+at each hit checked. Levels below are relative to the voice (voice ≈ 0 dB).
+
+`kit/sfx/ref/` = the sounds cut from those reels (loudness-normalised to −16 LUFS), **for listening and for matching
+only**. They come from other creators' videos, so in client ads use the free-licence equivalent from the right column
+(`kit/sfx/es_*` earshot, `mk_*` Mixkit, `ov_*` Openverse) — mix with `kit/tools/sfx_real.py`.
+
+| Sound (ref file) | Heard in | When to use it | Level under the voice | Our equivalent |
+|---|---|---|---|---|
+| soft music bed (no file) | almost every @iaz.199 reel (Othaim, Smasha, Pocodor, Wendy's, Cenomi…) | the whole video, under the talk; it carries the rhythm, there are almost no other sounds | −25 to −30 dB (very quiet) | a calm loop from Mixkit / Openverse, `volume` + sidechain ducking (see Chedi in CLAUDE.md) |
+| `iaz_tick_icon.wav`, `iaz_tick_icon2.wav` — very short click (20–60 ms) | apartment tour reel | every time an emoji / icon / small sticker pops in (`emo()`, `ex()`, `burst()`, `tile()`) | −3 to −6 dB (clearly heard but tiny) | `es_tap.wav` / `es_pop.wav` |
+| `iaz_hit_intro1/2.wav` — warm impact, 0.3–0.4 s | Six Flags reel intro | on the beat of the first 2–3 hook words / shot cuts of an event or place reel | 0 to −6 dB | `es_boom.wav` (lower) / `mk_boom.mp3` |
+| `iaz_whoosh_cut.wav`, `iaz_whoosh_bright.wav` — whoosh 0.4–0.5 s | Six Flags reel | fast camera moves and shot cuts (`WHIP`), big words flying in | −6 to −10 dB | `es_whoosh.wav`, `mk_whoosh.mp3` |
+| `iaz_open_impact.wav` | Abu Sultan insurance reel, 1st frame | the very first word of the hook | −10 dB | `es_boom.wav` −18 |
+| `iaz_shield_pop.wav` | insurance reel, gold shield appears behind his head | a logo / badge / shield graphic appearing behind the person | −11 dB | `mk_shimmer.mp3` / `es_shimmer.wav` |
+| `gold_shimmer.wav`, `gold_transition.wav` — bright shimmer + sweep | Hawl Al-Enaya «ذهب ذهب» reel | gold / prize / jewellery words and the light-leak transition | −4 to −8 dB | `mk_sparkle.mp3`, `es_shimmer.wav` |
+| `reel17_swish.wav`, `reel17_swish2.wav` — short swish 0.1–0.2 s | «17 video effects» reel | each new title card / effect change in a list | −4 to −6 dB | `es_swipe.wav` |
+| `reel17_thump.wav` — low thump 0.5 s | «17 video effects» reel | a hard cut to black / zoom-through | −3 dB | `es_boom.wav` |
+
+Rules seen across the reels:
+- Talking-head promos (most of iaz): **music bed only**, very low; no hit on every caption. That matches the user's own
+  taste («بدون مؤثرات», «شيل المؤثرات على السعر»): offer SFX, don't add them by default.
+- SFX appear in the **hook (first 3 s)** and on **graphics that pop** (icons, stickers, shields, gold words), not on
+  plain caption words or prices.
+- Event / place reels (Six Flags) use impacts + whooshes on beat cuts; food and shop reels don't.
+- The loud sound at the very end of every reel is TikTok's own outro — not part of the edit.

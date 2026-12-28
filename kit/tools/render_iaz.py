@@ -100,6 +100,34 @@ def shatter(t0, t1, text, t=None, y=None, size=None, glass=True):
     return dict(k="shatter", t0=t0, t1=t1, text=text, t=t0 if t is None else t, y=y, size=size, glass=glass)
 
 
+def ex(t0, t1, img, t=None, cx=540, cy=1150, w=330, label=None, border=True):
+    """24 «صور شرح» (@iaz.199 Smasha reel): a picture that explains the word he is saying — product cut-out, flag emoji,
+    logo — pops in as a white-bordered sticker with overshoot + wobble; label=("Black Angus", t, (r,g,b)) slams in under it.
+    img = PNG path (transparent cut-out best) or an emoji like "🇦🇺" """
+    return dict(k="ex", t0=t0, t1=t1, img=img, t=t0 if t is None else t, cx=cx, cy=cy, w=w, label=label, border=border)
+def burst(t0, t1, items, cx=540, cy=1150, w=220, gap=None):
+    """24: several icons (delivery apps, payment logos) pop in one after another in a tight cluster: items=[(png, t), ..]"""
+    return dict(k="burst", t0=t0, t1=t1, items=items, cx=cx, cy=cy, w=w, gap=gap)
+def menu(t0, t1, img, t=None, words=(), cx=540, cy=1250, w=620, wy=None, wcol=(255, 255, 255)):
+    """24: menu / poster card springs up from below the frame and sits in front of him; words=[("سنقل", t), ("دبل", t), ..]
+    stack on the card's top one by one as he counts them (white heavy words, dark shadow)"""
+    return dict(k="menu", t0=t0, t1=t1, img=img, t=t0 if t is None else t, words=list(words), cx=cx, cy=cy, w=w, wy=wy, wcol=wcol)
+def glitch(t0, t1, text, t=None, y=480, size=170, col=(40, 150, 200)):
+    """24: brand name types in with an RGB-split glitch that settles (the «SMASHA» title)"""
+    return dict(k="glitch", t0=t0, t1=t1, text=text, t=t0 if t is None else t, y=y, size=size, col=col)
+def bokeh(t0, t1, col=(215, 170, 80), bg=(22, 18, 14)):
+    """24 (@iaz.199 Abu Sultan insurance reel): explainer cut-away — the shot dissolves into a dark warm background with slow
+    drifting gold bokeh circles; list it FIRST in EV, then put cnt()/ex()/burst()/card()/plain() on top for the explanation"""
+    return dict(k="bokeh", t0=t0, t1=t1, col=col, bg=bg)
+def title(t0, t1, text, t=None, top=None, y=1500, size=230, col=(255, 255, 255), font="bebas", gap=0.11):
+    """24 (@iaz.199 Chino reel): brand name in a tall condensed font (bebas|anton|oswald), letters fade + unblur in one by one;
+    top=("تشينو", t, (r,g,b)) small handwritten Ruqaa word sits over its top-right corner"""
+    return dict(k="title", t0=t0, t1=t1, text=text, t=t0 if t is None else t, top=top, y=y, size=size, col=col, font=font, gap=gap)
+def mad(t0, t1, lines, y=None, size=None, font="badeen", col=None, ol=None, n=None, stagger=70, big=None, gap=0.82):
+    """23 «مدّ» (@iaz.199 Othaim reel «كـــاش بـــاك»): heavy display Arabic words whose kashida stretches out as they land
+    (letters pull apart then settle), lines stacked + staggered left/right; big=("20%",t,(r,g,b)) slams over the middle.
+    lines = [("كاش",t), ("باك",t,(r,g,b))]; font = badeen|kufam|alexandria|lemonada|rubik|mada|reem|marhey|changa|lalezar|zain|ruqaa"""
+    return dict(k="mad", t0=t0, t1=t1, lines=lines, y=y, size=size, font=font, col=col, ol=ol, n=n, stagger=stagger, big=big, gap=gap)
 def emo(t0, t1, text, t=None, icon=None, y=None, size=None, col=None, stretch=True):
     """21 (@iaz.199 «شريت بيت 🏠»): bold yellow Lalezar word with a dark-amber outline, pops in with a kashida stretch that
     pulls tight; an emoji / PNG icon bounces in above it and floats. icon = "🏠" (Noto emoji) or a PNG path."""
@@ -120,7 +148,7 @@ def cnt(t0, t1, num, t=None, dur=0.9, y=None, size=None, label=None):
     return dict(k="cnt", t0=t0, t1=t1, num=num, t=t0 if t is None else t, dur=dur, y=y, size=size, label=label)
 
 
-spec = dict(emo=emo, echo=echo, hero=hero, hl=hl, cnt=cnt, stack=stack, tile=tile, shatter=shatter, gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
+spec = dict(bokeh=bokeh, title=title, ex=ex, burst=burst, menu=menu, glitch=glitch, mad=mad, emo=emo, echo=echo, hero=hero, hl=hl, cnt=cnt, stack=stack, tile=tile, shatter=shatter, gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
 _src = open(SPEC, encoding="utf-8").read()
 exec("\n".join(l for l in _src.splitlines() if re.match(r"^[A-Z_0-9]+ *=", l) and not l.startswith("EV")), spec)
 COLOR = tuple(spec.get("COLOR", (245, 170, 20)))      # duo English word
@@ -331,6 +359,45 @@ HERO_COL = tuple(spec.get("HERO_COL", (235, 30, 35))); HERO_SIZE = spec.get("HER
 HL_SIZE = spec.get("HL_SIZE", 64); HL_Y = spec.get("HL_Y", 1180); HL_COL = tuple(spec.get("HL_COL", (240, 30, 40)))
 CNT_SIZE = spec.get("CNT_SIZE", 230); CNT_Y = spec.get("CNT_Y", 900)
 _EMOJI = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
+MAD_SIZE = spec.get("MAD_SIZE", 200); MAD_Y = spec.get("MAD_Y", 1250); MAD_N = spec.get("MAD_N", 4)
+MAD_COL = tuple(spec.get("MAD_COL", (255, 255, 255))); MAD_OL = tuple(spec.get("MAD_OL", (20, 20, 20)))
+MAD_FONTS = {"badeen": "BadeenDisplay-Regular.ttf", "kufam": "Kufam.ttf", "alexandria": "Alexandria.ttf", "lemonada": "Lemonada.ttf",
+             "rubik": "Rubik.ttf", "mada": "Mada.ttf", "reem": "ReemKufiFun.ttf", "marhey": "Marhey.ttf", "changa": "Changa.ttf",
+             "lalezar": "Lalezar-Regular.ttf", "zain": "Zain-Black.ttf", "ruqaa": "ArefRuqaa-Bold.ttf", "noto_kufi": "NotoKufiArabic.ttf",
+             "playpen": "PlaypenSansArabic.ttf", "bebas": "BebasNeue.ttf", "anton": "Anton.ttf", "oswald": "Oswald.ttf", "baloo": "BalooBhaijaan2.ttf", "handjet": "Handjet.ttf", "tajawal": "Tajawal-Black.ttf"}
+
+
+def sticker_img(img, w, border=True):
+    """PNG / emoji -> sticker sprite: white die-cut border (dilated alpha) + soft drop shadow"""
+    if os.path.exists(str(img)): im = Image.open(img).convert("RGBA")
+    else:
+        f = ImageFont.truetype(_EMOJI, 109); im = Image.new("RGBA", (200, 200), (0, 0, 0, 0))
+        ImageDraw.Draw(im).text((100, 100), img, font=f, embedded_color=True, anchor="mm"); im = im.crop(im.getbbox())
+    im = im.resize((w, max(1, int(im.height * w / im.width))), Image.LANCZOS)
+    b = max(6, w // 30) if border else 0; pad = b + 34
+    out = Image.new("RGBA", (im.width + 2 * pad, im.height + 2 * pad), (0, 0, 0, 0))
+    a = Image.new("L", out.size, 0); a.paste(im.split()[3], (pad, pad))
+    if border:
+        rim = a.point(lambda v: 255 if v > 60 else 0).filter(ImageFilter.MaxFilter(2 * b + 1)).filter(ImageFilter.GaussianBlur(1))
+    else: rim = a
+    sh = Image.new("RGBA", out.size, (0, 0, 0, 255)); sh.putalpha(rim.filter(ImageFilter.GaussianBlur(12)).point(lambda v: v * 120 // 255))
+    out.alpha_composite(sh, (0, 0)); tmp = Image.new("RGBA", out.size, (0, 0, 0, 0)); tmp.alpha_composite(sh, (0, 10)); out = tmp
+    if border:
+        wl = Image.new("RGBA", out.size, (255, 255, 255, 255)); wl.putalpha(rim); out.alpha_composite(wl)
+    out.alpha_composite(im, (pad, pad))
+    return out
+
+
+def heavy(name):
+    """font lambda at the heaviest weight of a variable font"""
+    fn = MAD_FONTS.get(name, name)
+    def ff(sz):
+        f = ImageFont.truetype(f"{FONTS}/{fn}", sz)
+        try:
+            ax = f.get_variation_axes(); f.set_variation_by_axes([a["maximum"] if str(a.get("name", b"")).lower().find("w") >= 0 or i == 0 else a["default"] for i, a in enumerate(ax)])
+        except Exception: pass
+        return f
+    return ff
 
 
 def emoji_img(icon, w):
@@ -1094,6 +1161,106 @@ def draw(c, t, e):
                 if di >= 0:
                     qi = di / 0.35; si = 0.2 + 0.8 * ease(qi) + (0.18 * np.sin(min(qi, 1) * np.pi) if qi < 1 else 0)
                     put(c, isp, W / 2, y - sz * 1.15 + 8 * np.sin(di * 3.2), min(1, qi * 3) * fa, si)
+    elif k == "bokeh":
+        dt = t - e["t0"]; a_ = min(1, dt / 0.3, (e["t1"] - t) / 0.3)
+        lay = Image.new("RGBA", (W // 4, H // 4), tuple(e["bg"]) + (255,)); dots = Image.new("RGBA", lay.size, (0, 0, 0, 0)); d_ = ImageDraw.Draw(dots)
+        rng = np.random.default_rng(11)
+        for i in range(16):
+            x = rng.uniform(-40, W // 4 + 40) + 6 * np.sin(t * 0.4 + i); y = (rng.uniform(-40, H // 4 + 40) - t * rng.uniform(2, 7)) % (H // 4 + 80) - 40
+            r = rng.uniform(25, 90); al = int(rng.uniform(25, 70))
+            d_.ellipse((x - r, y - r, x + r, y + r), fill=tuple(e["col"]) + (al,), outline=tuple(e["col"]) + (min(255, al + 40),), width=2)
+        lay.alpha_composite(dots.filter(ImageFilter.GaussianBlur(3))); lay = lay.resize((W, H), Image.BILINEAR)
+        vg = Image.new("L", (W, H), 0); ImageDraw.Draw(vg).ellipse((-300, 100, W + 300, H - 100), fill=255)
+        dark = Image.new("RGBA", (W, H), (0, 0, 0, 255)); dark.putalpha(Image.eval(vg.filter(ImageFilter.GaussianBlur(200)), lambda v: int((255 - v) * 0.6)))
+        lay.alpha_composite(dark)
+        if a_ < 1: lay.putalpha(int(255 * max(0, a_)))
+        c.alpha_composite(lay)
+    elif k == "title":
+        dt = t - e["t"]
+        if dt >= 0:
+            ff = heavy(e["font"]); txt = e["text"]; f_ = ff(e["size"])
+            widths = [f_.getlength(ch) for ch in txt]; tot = sum(widths); x = W / 2 - tot / 2
+            for i, ch in enumerate(txt):
+                di = dt - i * e["gap"]
+                if di > 0 and ch.strip():
+                    q_ = min(1, di / 0.3); bl = int(12 * (1 - q_))
+                    sp = sprite(("tl", ch, e["size"], e["font"], tuple(e["col"]), bl), lambda ch=ch, bl=bl: (lambda o: o.filter(ImageFilter.GaussianBlur(bl)) if bl else o)(shadowed(mask(ch, f_), tuple(e["col"]), sh=150, blur=12, dy=6)))
+                    put(c, sp, x + widths[i] / 2, e["y"] + 20 * (1 - ease(q_)), q_ * fa)
+                x += widths[i]
+            if e["top"]:
+                dtt = t - e["top"][1]
+                if dtt >= 0:
+                    tc = tuple(e["top"][2]) if len(e["top"]) > 2 else (90, 220, 140)
+                    tsp = sprite(("tlt", e["top"][0], tc), lambda: shadowed(fitted(e["top"][0], heavy("ruqaa"), int(e["size"] * 0.5), 700), tc, sh=150, blur=8, dy=4))
+                    put(c, tsp, W / 2 + tot * 0.18, e["y"] - e["size"] * 0.42, min(1, dtt / 0.25) * fa, 1.2 - 0.2 * ease(dtt / 0.25))
+    elif k == "ex":
+        dt = t - e["t"]
+        if dt >= 0:
+            sp = sprite(("ex", e["img"], e["w"], e["border"]), lambda: sticker_img(e["img"], e["w"], e["border"]))
+            q_ = dt / 0.26; sc_ = 0.3 + 0.7 * ease(q_) + (0.1 * np.sin((dt - 0.26) * 15) * np.exp(-(dt - 0.26) * 6) if q_ > 1 else 0)
+            put(c, sp, e["cx"], e["cy"] - 6 * np.sin(dt * 3), min(1, q_ * 3) * fa, sc_)
+            if e["label"]:
+                lt = e["label"][1]; lc = tuple(e["label"][2]) if len(e["label"]) > 2 else (230, 30, 40); dl = t - lt
+                if dl >= 0:
+                    lsz = e["label"][3] if len(e["label"]) > 3 else 96
+                    lsp = sprite(("exl", e["label"][0], lc, lsz), lambda: outlined(fitted(e["label"][0], ar_or(e["label"][0]) if re.search(r"[؀-ۿ]", e["label"][0]) else heavy("alexandria"), lsz, 900), (lc, (255, 255, 255)), stroke=8))
+                    sl = 1.8 - 0.8 * ease(dl / 0.16)
+                    put(c, lsp, e["cx"], e["cy"] + sp.height * 0.42, min(1, dl * 8) * fa, sl)
+    elif k == "burst":
+        n_ = len(e["items"]); w_ = e["w"]; g_ = e["gap"] or w_ * 0.95
+        pos = {1: [(0, 0)], 2: [(-0.5, 0), (0.5, 0)], 3: [(-0.55, -0.35), (0.55, -0.35), (0, 0.5)], 4: [(-0.5, -0.5), (0.5, -0.5), (-0.5, 0.5), (0.5, 0.5)]}.get(n_, [((i - (n_ - 1) / 2), 0) for i in range(n_)])
+        for (pth, it), (px, py) in zip(e["items"], pos):
+            di = t - it
+            if di < 0: continue
+            sp = sprite(("bu", pth, w_), lambda pth=pth: tile_img(pth, w_, (255, 255, 255)) if os.path.exists(str(pth)) and not str(pth).lower().endswith(".png") else sticker_img(pth, w_, False))
+            q_ = di / 0.24; sc_ = 0.2 + 0.8 * ease(q_) + (0.12 * np.sin((di - 0.24) * 16) * np.exp(-(di - 0.24) * 7) if q_ > 1 else 0)
+            put(c, sp, e["cx"] + px * g_, e["cy"] + py * g_, min(1, q_ * 3) * fa, sc_)
+    elif k == "menu":
+        dt = t - e["t"]
+        if dt >= 0:
+            sp = sprite(("menu", e["img"], e["w"]), lambda: sticker_img(e["img"], e["w"], False))
+            q_ = min(1, dt / 0.42); yy = e["cy"] + (H + sp.height / 2 - e["cy"]) * (1 - ease(q_)) + (14 * np.sin((dt - 0.42) * 12) * np.exp(-(dt - 0.42) * 6) if dt > 0.42 else 0)
+            put(c, sp, e["cx"], yy, fa)
+            wy = e["wy"] or (e["cy"] - sp.height / 2 + 90)
+            for j, (wd, wt) in enumerate(e["words"]):
+                dw = t - wt
+                if dw < 0: continue
+                wsp = sprite(("mw", wd, e["wcol"]), lambda wd=wd: shadowed(fitted(wd, heavy("badeen") if re.search(r"[؀-ۿ]", wd) else F_NUM, 105, 640), tuple(e["wcol"]), sh=230, blur=10, dy=8))
+                put(c, wsp, e["cx"], yy - e["cy"] + wy + j * 130, min(1, dw * 6) * fa, 1.5 - 0.5 * ease(dw / 0.18))
+    elif k == "glitch":
+        dt = t - e["t"]
+        if dt >= 0:
+            n_ = len(e["text"]); shown = e["text"][:max(1, int(n_ * min(1, dt / 0.35)) + 1)]
+            m = sprite(("glm", shown, e["size"]), lambda: fitted(shown, heavy("alexandria") if not re.search(r"[؀-ۿ]", shown) else heavy("badeen"), e["size"], 940))
+            off = int(26 * max(0, 1 - dt / 0.6)) + (6 if int(dt * 20) % 7 == 0 and dt < 1.2 else 0)
+            for dx, cc in ((-off, (255, 40, 90)), (off, (40, 230, 255))):
+                if off == 0: break
+                g = Image.new("RGBA", m.size, cc + (255,)); g.putalpha(m.point(lambda v: v * 150 // 255)); put(c, g, W / 2 + dx, e["y"], fa)
+            put(c, shadowed(m, tuple(e["col"]), sh=160, blur=10, dy=6), W / 2, e["y"], fa)
+    elif k == "mad":
+        sz = e["size"] or MAD_SIZE; y0 = e["y"] or MAD_Y; N = MAD_N if e["n"] is None else e["n"]
+        ff = heavy(e["font"]); base_col = tuple(e["col"]) if e["col"] else MAD_COL; olc = tuple(e["ol"]) if e["ol"] else MAD_OL
+        rows = e["lines"]; H_ = sz * e["gap"]; top = y0 - H_ * (len(rows) - 1) / 2
+        out_q = min(1, max(0, (e["t1"] - t) / 0.22))
+        for i, ln in enumerate(rows):
+            txt, tt = ln[0], ln[1]; colr = tuple(ln[2]) if len(ln) > 2 else base_col
+            dt = t - tt
+            if dt < 0: continue
+            q_ = min(1, dt / 0.32); nk = int(round(N * (0.35 + 0.65 * ease(q_)) * out_q)) if N else 0
+            if dt < 0.12: nk = 0
+            stx = kashida(txt, nk)
+            sp = sprite(("mad", stx, sz, colr, olc, e["font"]), lambda stx=stx, colr=colr: outlined(fitted(stx, ff, sz, 960), (colr, olc), stroke=max(6, sz // 22)))
+            xo = (e["stagger"] if i % 2 == 0 else -e["stagger"]) if len(rows) > 1 else 0
+            sc_ = 0.6 + 0.4 * ease(dt / 0.2) + (0.05 * np.sin((dt - 0.2) * 18) * np.exp(-(dt - 0.2) * 8) if dt > 0.2 else 0)
+            put(c, sp, W / 2 + xo, top + i * H_, min(1, dt * 7) * fa * out_q, sc_)
+        if e["big"]:
+            bt, bc = e["big"][1], tuple(e["big"][2]) if len(e["big"]) > 2 else (235, 30, 35)
+            db = t - bt
+            if db >= 0:
+                bsz = int(sz * 1.25)
+                bsp = sprite(("madb", e["big"][0], bsz, bc), lambda: outlined(fitted(e["big"][0], ar_or(e["big"][0]) if re.search(r"[؀-ۿ]", e["big"][0]) else F_NUM, bsz, 900), (bc, (255, 255, 255)), stroke=max(8, bsz // 18)))
+                sb = 2.2 - 1.2 * ease(db / 0.18) + (0.06 * np.sin((db - 0.18) * 20) * np.exp(-(db - 0.18) * 9) if db > 0.18 else 0)
+                put(c, bsp, W / 2, y0 + sz * 0.05, min(1, db * 8) * fa * out_q, sb)
     elif k == "echo":
         sz = e["size"] or ECHO_SIZE; y = e["y"] or ECHO_Y; colr = tuple(e["col"]) if e["col"] else (255, 255, 255)
         m = sprite(("echom", e["text"], sz), lambda: fitted(e["text"], ar_or(e["text"]), sz, 940))
