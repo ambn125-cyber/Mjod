@@ -161,6 +161,24 @@ def cnt(t0, t1, num, t=None, dur=0.9, y=None, size=None, label=None):
     return dict(k="cnt", t0=t0, t1=t1, num=num, t=t0 if t is None else t, dur=dur, y=y, size=size, label=label)
 
 
+def tiles(t0, t1, items, t=None, y=1000, num=None, cols=3, size=170, bg=(255, 252, 246), ink=(30, 26, 22), accent=(30, 26, 22)):
+    """29 (am_grx reel, Dec 2026): grid of rounded icon tiles that pop in one after another (shrinking gaps);
+    items = [("🍕","بيتزا"), ...] (emoji / PNG path / short text + small label); num=(5, 8) puts a dark centre tile whose number counts"""
+    return dict(k="tiles", t0=t0, t1=t1, items=items, t=t0 if t is None else t, y=y, num=num, cols=cols, size=size, bg=bg, ink=ink, accent=accent)
+def comment(t0, t1, word, t=None, top="علّق بكلمة", sub="ويوصلك الرابط بالخاص", y=1000, logo=None, accent=(225, 110, 40), ink=(30, 26, 22)):
+    """29: «علّق بكلمة «سكيل» ويوصلك الرابط بالخاص» — optional logo tile drops in, dark pill with the word,
+    then share / follow / save buttons pop under it one by one"""
+    return dict(k="comment", t0=t0, t1=t1, word=word, t=t0 if t is None else t, top=top, sub=sub, y=y, logo=logo, accent=accent, ink=ink)
+def search(t0, t1, text, t=None, y=1000, label=None, dark=True):
+    """29: search-bar end card — bar draws, «text» types in (cps 14), cursor blinks; label=("ابحث في تيك توك", t) above it.
+    Works for TikTok handles, Google Maps names («اكتب في قوقل ماب ...»), websites"""
+    return dict(k="search", t0=t0, t1=t1, text=text, t=t0 if t is None else t, y=y, label=label, dark=dark)
+def cardwall(t0, t1, imgs, speed=60, tilt=-18, w=300, bg=(214, 200, 180)):
+    """29: full-screen wall of tilted cards (client photos / menu items / previous work) drifting diagonally — a busy
+    «look how much» cut-away; list it before captions"""
+    return dict(k="cardwall", t0=t0, t1=t1, imgs=imgs, speed=speed, tilt=tilt, w=w, bg=bg)
+
+
 def paper(t0, t1, bg=(246, 247, 255), line=(205, 210, 245)):
     """27 «تحريري» (Athar Farid Impeccable reel, Dec 2026): clean light editorial background with faint concentric arcs in the
     bottom-left + a dotted grid; list it FIRST in EV (like bokeh) and put typer/step/stat/cta on it"""
@@ -181,7 +199,7 @@ def cta(t0, t1, line, box, t=None, y=1250, accent=(35, 70, 245), arrow=True):
     return dict(k="cta", t0=t0, t1=t1, line=line, box=box, t=t0 if t is None else t, y=y, accent=accent, arrow=arrow)
 
 
-spec = dict(paper=paper, typer=typer, step=step, stat=stat, cta=cta, snow=snow, mark=mark, ring=ring, bokeh=bokeh, title=title, ex=ex, burst=burst, menu=menu, glitch=glitch, mad=mad, emo=emo, echo=echo, hero=hero, hl=hl, cnt=cnt, stack=stack, tile=tile, shatter=shatter, gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
+spec = dict(tiles=tiles, comment=comment, search=search, cardwall=cardwall, paper=paper, typer=typer, step=step, stat=stat, cta=cta, snow=snow, mark=mark, ring=ring, bokeh=bokeh, title=title, ex=ex, burst=burst, menu=menu, glitch=glitch, mad=mad, emo=emo, echo=echo, hero=hero, hl=hl, cnt=cnt, stack=stack, tile=tile, shatter=shatter, gw=gw, ico=ico, sc=sc, iz=iz, duo=duo, neon=neon, plain=plain, serif=serif, kin=kin, card=card, pop=pop, word=word, q=q, pill=pill, pc=pc, bw=bw)
 _src = open(SPEC, encoding="utf-8").read()
 exec("\n".join(l for l in _src.splitlines() if re.match(r"^[A-Z_0-9]+ *=", l) and not l.startswith("EV")), spec)
 COLOR = tuple(spec.get("COLOR", (245, 170, 20)))      # duo English word
@@ -776,13 +794,47 @@ def sprite(key, make):
     return _cache[key]
 
 
+def _tile(ic, lb, sz, bg, ink):
+    out = Image.new("RGBA", (sz + 20, sz + 24), (0, 0, 0, 0)); d_ = ImageDraw.Draw(out)
+    sh = Image.new("RGBA", out.size, (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle((10, 16, sz + 10, sz + 16), int(sz * 0.22), fill=(0, 0, 0, 60))
+    out.alpha_composite(sh.filter(ImageFilter.GaussianBlur(7)))
+    d_.rounded_rectangle((10, 8, sz + 10, sz + 8), int(sz * 0.22), fill=bg + (255,), outline=(0, 0, 0, 40), width=2)
+    cy = 8 + (sz * 0.42 if lb else sz / 2)
+    if os.path.exists(str(ic)):
+        im = Image.open(ic).convert("RGBA"); s_ = int(sz * 0.5); im.thumbnail((s_, s_)); out.alpha_composite(im, (int(10 + sz / 2 - im.width / 2), int(cy - im.height / 2)))
+    elif any(ord(ch) > 0x2600 for ch in ic) and not any(0x600 <= ord(ch) <= 0x6FF for ch in ic) and ic not in ("★", "↗"):
+        f = ImageFont.truetype(_EMOJI, 109); em = Image.new("RGBA", (160, 160), (0, 0, 0, 0)); ImageDraw.Draw(em).text((80, 80), ic, font=f, embedded_color=True, anchor="mm")
+        em = em.crop(em.getbbox()); s_ = int(sz * 0.42); em.thumbnail((s_, s_)); out.alpha_composite(em, (int(10 + sz / 2 - em.width / 2), int(cy - em.height / 2)))
+    else:
+        fs = int(sz * (0.5 if len(ic) <= 2 else 0.24)); f = ImageFont.truetype(f"{FONTS}/{'Oswald.ttf' if ic.isascii() and ic.isalnum() else 'DejaVuSans-Bold.ttf' if ic in ('★', '↗', '+') else 'Tajawal-Black.ttf'}", fs) if True else None
+        try: m = mask(ic, f)
+        except Exception: m = mask(ic, ImageFont.truetype(f"{FONTS}/Tajawal-Black.ttf", fs))
+        tx = Image.new("RGBA", m.size, ink + (255,)); tx.putalpha(m); out.alpha_composite(tx, (int(10 + sz / 2 - m.width / 2), int(cy - m.height / 2)))
+    if lb:
+        lm = mask(lb, ImageFont.truetype(f"{FONTS}/Tajawal-ExtraBold.ttf", max(18, int(sz * 0.15)))); lt = Image.new("RGBA", lm.size, ink + (200,)); lt.putalpha(lm)
+        out.alpha_composite(lt, (int(10 + sz / 2 - lm.width / 2), int(8 + sz * 0.78 - lm.height / 2)))
+    return out
+
+
+def _round_img(p, w):
+    im = Image.open(p).convert("RGBA"); im = im.resize((w, max(1, int(im.height * w / im.width))), Image.LANCZOS)
+    m = Image.new("L", im.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), int(w * 0.12), fill=255)
+    a = Image.fromarray(np.minimum(np.array(im.getchannel("A")), np.array(m))); im.putalpha(a); return im
+
+
+def _wordpill(txt, ink):
+    m = mask(txt, ImageFont.truetype(f"{FONTS}/Tajawal-Black.ttf", 96)); w_, h_ = m.width + 70, m.height + 10
+    out = Image.new("RGBA", (w_, h_), (0, 0, 0, 0)); ImageDraw.Draw(out).rounded_rectangle((0, 0, w_ - 1, h_ - 1), 30, fill=ink + (255,))
+    tx = Image.new("RGBA", m.size, (255, 255, 255, 255)); tx.putalpha(m); out.alpha_composite(tx, (35, 5)); return out
+
+
 def _paper(bg, line):
-    lay = Image.new("RGBA", (W, H), bg + (255,)); d_ = ImageDraw.Draw(lay)
+    base = Image.new("RGBA", (W, H), bg + (255,)); lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d_ = ImageDraw.Draw(lay)
     for i in range(14):
         r = 260 + i * 46; d_.arc((-r + 180, H - 120 - r, r + 180, H - 120 + r), 200, 360, fill=line + (110,), width=2)
     for yy in range(60, H, 46):
         for xx in range(30, W, 46): d_.point((xx, yy), fill=line + (120,))
-    return lay
+    base.alpha_composite(lay); return base
 
 
 def _statcard(num, label, acc):
@@ -1268,6 +1320,79 @@ def draw(c, t, e):
                     a_ = int(255 * fa * max(0, 1 - dc / 1.4)); colc = tuple(e["conf_col"]) if i % 3 else (255, 255, 255)
                     dd.ellipse((x - sz, y - sz * 0.7, x + sz, y + sz * 0.7), fill=colc + (a_,))
                 c.alpha_composite(cf)
+    elif k == "tiles":
+        n_ = len(e["items"]) + (1 if e["num"] else 0); cols = e["cols"]; sz = e["size"]; gap = int(sz * 0.14)
+        cells = list(e["items"]);
+        if e["num"]: cells.insert(n_ // 2, "__num__")
+        rows = (len(cells) + cols - 1) // cols; tw = cols * sz + (cols - 1) * gap; th = rows * sz + (rows - 1) * gap
+        dl, x_, g_ = [], 0.0, 0.09
+        for _ in cells: dl.append(x_); x_ += g_; g_ *= 0.85
+        for i, cell in enumerate(cells):
+            dt = t - e["t"] - dl[i]
+            if dt < 0: continue
+            r_, c_ = divmod(i, cols); cx_ = W / 2 + tw / 2 - sz / 2 - c_ * (sz + gap); cy_ = e["y"] - th / 2 + sz / 2 + r_ * (sz + gap)
+            if cell == "__num__":
+                q = ease((t - e["t"] - dl[i]) / 0.8); v = int(round(e["num"][0] + (e["num"][1] - e["num"][0]) * q))
+                sp = sprite(("tlN", v, sz), lambda: _tile(str(v), "", sz, tuple(e["accent"]), (255, 255, 255)))
+            else:
+                ic, lb = cell[0], cell[1] if len(cell) > 1 else ""
+                sp = sprite(("tl", ic, lb, sz, tuple(e["bg"])), lambda: _tile(ic, lb, sz, tuple(e["bg"]), tuple(e["ink"])))
+            put(c, sp, cx_, cy_ + 20 * (1 - ease(dt / 0.25)), min(1, dt / 0.15) * fa, 0.8 + 0.2 * ease(dt / 0.25))
+    elif k == "comment":
+        dt = t - e["t"]
+        if dt >= 0:
+            y0 = e["y"]
+            if e["logo"]:
+                lg = sprite(("cml", e["logo"]), lambda: _round_img(e["logo"], 380)); put(c, lg, W / 2, y0 - 230 - lg.height / 2 - 40 * (1 - ease(dt / 0.3)), min(1, dt / 0.2) * fa)
+            tm = sprite(("cmt", e["top"]), lambda: fitted(e["top"], heavy("tajawal"), 84, 900)); ts_ = Image.new("RGBA", tm.size, tuple(e["ink"]) + (255,)); ts_.putalpha(tm)
+            put(c, ts_, W / 2, y0 - 150, min(1, (dt - 0.1) / 0.2) * fa if dt > 0.1 else 0)
+            if dt > 0.3:
+                pq = ease((dt - 0.3) / 0.3); pl = sprite(("cmp", e["word"]), lambda: _wordpill("«" + e["word"] + "»", tuple(e["ink"])))
+                put(c, pl, W / 2, y0, min(1, (dt - 0.3) / 0.15) * fa, 1.25 - 0.25 * pq)
+            if dt > 0.55:
+                sm = sprite(("cms", e["sub"]), lambda: fitted(e["sub"], heavy("tajawal"), 56, 900)); ss_ = Image.new("RGBA", sm.size, tuple(e["ink"]) + (230,)); ss_.putalpha(sm)
+                put(c, ss_, W / 2, y0 + 140, min(1, (dt - 0.55) / 0.2) * fa)
+            for j, (ic, lb) in enumerate((("↗", "شارك"), ("+", "تابعنا"), ("★", "احفظ"))):
+                d0 = 0.85 + j * 0.12 * (0.8 ** j)
+                if dt > d0:
+                    b = sprite(("cmb", ic, lb), lambda ic=ic, lb=lb: _tile(ic, lb, 150, (255, 252, 246), tuple(e["accent"])))
+                    put(c, b, W / 2 + 190 - j * 190, y0 + 360, min(1, (dt - d0) / 0.12) * fa, 0.7 + 0.3 * ease((dt - d0) / 0.22))
+    elif k == "search":
+        dt = t - e["t"]
+        if dt >= 0:
+            bw_ = int(820 * ease(dt / 0.35)); lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d_ = ImageDraw.Draw(lay)
+            fg = (255, 255, 255) if e["dark"] else (25, 25, 30); bgc = (22, 22, 28) if e["dark"] else (255, 255, 255)
+            if e["label"] and t >= e["label"][1]:
+                lm = sprite(("srl", e["label"][0]), lambda: fitted(e["label"][0], heavy("tajawal"), 64, 900)); ls_ = Image.new("RGBA", lm.size, (30, 26, 22, 255) if not e["dark"] else (255, 255, 255, 255)); ls_.putalpha(lm)
+                put(c, ls_, W / 2, e["y"] - 140, min(1, (t - e["label"][1]) / 0.2) * fa)
+            if bw_ > 40:
+                x0, x1, y0, y1 = W / 2 - bw_ / 2, W / 2 + bw_ / 2, e["y"] - 58, e["y"] + 58
+                d_.rounded_rectangle((x0 - 6, y0 - 6, x1 + 6, y1 + 6), 64, fill=(37, 244, 238, int(255 * fa)))
+                d_.rounded_rectangle((x0 + 6, y0 + 6, x1 + 12, y1 + 12), 64, fill=(254, 44, 85, int(255 * fa)))
+                d_.rounded_rectangle((x0, y0, x1, y1), 58, fill=bgc + (int(255 * fa),))
+                d_.ellipse((x1 - 96, e["y"] - 24, x1 - 52, e["y"] + 20), outline=fg + (int(220 * fa),), width=6); d_.line((x1 - 58, e["y"] + 14, x1 - 40, e["y"] + 32), fill=fg + (int(220 * fa),), width=7)
+                c.alpha_composite(lay)
+                if dt > 0.4:
+                    n_ = len(e["text"]); k_ = min(n_, int((dt - 0.4) * 14) + 1); shown = e["text"][:k_]
+                    m = sprite(("srt", shown), lambda: fitted(shown, heavy("tajawal"), 60, 640)); sp = Image.new("RGBA", m.size, fg + (255,)); sp.putalpha(m)
+                    put(c, sp, W / 2 + 20, e["y"], fa)
+                    if int(t * 2.5) % 2 == 0:
+                        cl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); xc = W / 2 + 20 - m.width / 2 + 30
+                        ImageDraw.Draw(cl).line((xc, e["y"] - 32, xc, e["y"] + 32), fill=fg + (int(255 * fa),), width=5); c.alpha_composite(cl)
+    elif k == "cardwall":
+        dt = t - e["t0"]; a_ = max(0, min(1, dt / 0.25, (e["t1"] - t) / 0.25))
+        cards = sprite(("cw", tuple(e["imgs"]), e["w"]), lambda: [_round_img(p_, e["w"]) for p_ in e["imgs"]])
+        big = Image.new("RGBA", (int(W * 2.2), int(H * 1.6)), tuple(e["bg"]) + (255,)); cw_ = e["w"]; ch_ = max(cd.height for cd in cards)
+        off = (dt * e["speed"]) % (ch_ + 40); idx = 0
+        for col in range(int(big.width / (cw_ + 40)) + 1):
+            for row in range(-1, int(big.height / (ch_ + 40)) + 2):
+                cd = cards[idx % len(cards)]; idx += 1
+                yy_ = int(row * (ch_ + 40) + (off if col % 2 else -off) + (col % 2) * ch_ / 2)
+                big.alpha_composite(cd, (col * (cw_ + 40), max(-cd.height, min(big.height - 1, yy_))) if 0 <= yy_ < big.height else (col * (cw_ + 40), yy_ % big.height))
+        big = big.rotate(e["tilt"], resample=Image.BILINEAR, expand=False, fillcolor=tuple(e["bg"]) + (255,))
+        lay = big.crop(((big.width - W) // 2, (big.height - H) // 2, (big.width - W) // 2 + W, (big.height - H) // 2 + H))
+        if a_ < 1: lay.putalpha(int(255 * a_))
+        c.alpha_composite(lay)
     elif k == "paper":
         dt = t - e["t0"]; a_ = max(0, min(1, dt / 0.25, (e["t1"] - t) / 0.25))
         lay = sprite(("paper", tuple(e["bg"]), tuple(e["line"])), lambda: _paper(tuple(e["bg"]), tuple(e["line"])))

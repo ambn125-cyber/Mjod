@@ -45,3 +45,10 @@ Rules seen across the reels:
 - 35.6 s shutter-like digital clicks (4 onsets/s) under the GLITCH «79%» → `es_shutter` / `es_tick` −28 for 0.4 s on `glitch(slices=True)`.
 - 47.2 s success chime on the TikTok end logo → `es_chime` −24 on the last card.
 - Music bed is a steady lo-fi beat ≈ 76 bpm; every scene change sits on a beat. Reference cuts: `kit/sfx/ref/motion5/` (reference only).
+
+## «إمبكبل» reel by @am_grx (Dec 2026, warm beige editorial explainer, 39 s)
+- Bed: soft lo-fi beat ≈117 bpm, very low (≈ −25 dB under the voice), runs the whole clip.
+- Soft UI clicks/ticks (≈ −25 dB) on each typed keyword landing and on the GitHub card pop (6.9 s) — `kit/sfx/ref/amgrx/card_pop.wav`, `type_tick.wav`.
+- Rapid little pops on every icon tile of the 3×3 grid and the command list (26.5–28.3 s, one per tile, ≈ −20 dB) — `tile_pops.wav`.
+- No whooshes, no booms: calm explainer = clicks + bed only. The loud jingle at 35 s is TikTok's own outro, not part of the edit.
+- Our equivalents: `es_pop.wav` (−28) per tile, `es_tap`/click (−30) per typed word, `music_bed.py ... calm --level -26`.
