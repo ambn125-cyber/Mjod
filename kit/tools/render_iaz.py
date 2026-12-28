@@ -112,9 +112,13 @@ def menu(t0, t1, img, t=None, words=(), cx=540, cy=1250, w=620, wy=None, wcol=(2
     """24: menu / poster card springs up from below the frame and sits in front of him; words=[("سنقل", t), ("دبل", t), ..]
     stack on the card's top one by one as he counts them (white heavy words, dark shadow)"""
     return dict(k="menu", t0=t0, t1=t1, img=img, t=t0 if t is None else t, words=list(words), cx=cx, cy=cy, w=w, wy=wy, wcol=wcol)
-def glitch(t0, t1, text, t=None, y=480, size=170, col=(40, 150, 200)):
-    """24: brand name types in with an RGB-split glitch that settles (the «SMASHA» title)"""
-    return dict(k="glitch", t0=t0, t1=t1, text=text, t=t0 if t is None else t, y=y, size=size, col=col)
+def glitch(t0, t1, text, t=None, y=480, size=170, col=(40, 150, 200), font=None, sub=None, bar=None, slices=False, type=True):
+    """24: brand name types in with an RGB-split glitch that settles (the «SMASHA» title).
+    «5 أساليب موشن» upgrade (Dec 2026): works for Arabic + numbers («79%»): font="lalezar"|"tajawal"|.., slices=True cuts the
+    word into horizontal bands that jump sideways + scanlines while it settles (and a short re-glitch every ~1.3 s),
+    type=False shows the whole word at once, sub=("طلعوا قبل الثانية 6", t) small white line under it,
+    bar=0.12 a thin «طول المقطع» timeline with a red marker at that fraction (shows WHEN the hook lands)"""
+    return dict(k="glitch", t0=t0, t1=t1, text=text, t=t0 if t is None else t, y=y, size=size, col=col, font=font, sub=sub, bar=bar, slices=slices, type=type)
 def snow(t0, t1, n=140, col=(255, 255, 255), size=1.0, wind=40):
     """25 (@iaz.199 winter mall reel): soft snow falling over the whole shot (near flakes big + blurred, far ones small)"""
     return dict(k="snow", t0=t0, t1=t1, n=n, col=col, size=size, wind=wind)
@@ -1291,13 +1295,30 @@ def draw(c, t, e):
     elif k == "glitch":
         dt = t - e["t"]
         if dt >= 0:
-            n_ = len(e["text"]); shown = e["text"][:max(1, int(n_ * min(1, dt / 0.35)) + 1)]
-            m = sprite(("glm", shown, e["size"]), lambda: fitted(shown, heavy("alexandria") if not re.search(r"[؀-ۿ]", shown) else heavy("badeen"), e["size"], 940))
-            off = int(26 * max(0, 1 - dt / 0.6)) + (6 if int(dt * 20) % 7 == 0 and dt < 1.2 else 0)
+            n_ = len(e["text"]); shown = e["text"][:max(1, int(n_ * min(1, dt / 0.35)) + 1)] if e.get("type", True) else e["text"]
+            gf = e.get("font") or ("alexandria" if not re.search(r"[؀-ۿ]", shown) else "badeen")
+            m = sprite(("glm", shown, e["size"], gf), lambda: fitted(shown, heavy(gf), e["size"], 940))
+            ph = dt % 1.3 if dt > 1.0 else dt   # short re-glitch every 1.3 s once settled
+            off = int(26 * max(0, 1 - ph / (0.6 if dt <= 1.0 else 0.18))) + (6 if int(dt * 20) % 7 == 0 and dt < 1.2 else 0)
+            if e.get("slices") and off > 0:
+                rng = np.random.default_rng(int(t * 30)); a_ = np.array(m); out_ = np.zeros_like(a_); hh = a_.shape[0]; yy = 0
+                while yy < hh:
+                    bh = int(rng.integers(6, max(8, hh // 5))); sx = int(rng.integers(-1, 2) * rng.integers(0, off * 2 + 1))
+                    out_[yy:yy + bh] = np.roll(a_[yy:yy + bh], sx, axis=1); yy += bh
+                out_[::4] = (out_[::4] * 0.55).astype(out_.dtype); m = Image.fromarray(out_)
             for dx, cc in ((-off, (255, 40, 90)), (off, (40, 230, 255))):
                 if off == 0: break
                 g = Image.new("RGBA", m.size, cc + (255,)); g.putalpha(m.point(lambda v: v * 150 // 255)); put(c, g, W / 2 + dx, e["y"], fa)
             put(c, shadowed(m, tuple(e["col"]), sh=160, blur=10, dy=6), W / 2, e["y"], fa)
+            if e.get("sub") and t >= e["sub"][1]:
+                ds = t - e["sub"][1]; sm = sprite(("gls", e["sub"][0]), lambda: fitted(e["sub"][0], heavy("tajawal"), 62, 900))
+                put(c, shadowed(sm, (235, 235, 235), sh=170, blur=8, dy=4), W / 2, e["y"] + m.height * 0.62 + 30 - 14 * (1 - ease(min(1, ds / 0.3))), fa * min(1, ds / 0.25))
+            if e.get("bar") is not None:
+                lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d_ = ImageDraw.Draw(lay); by = int(e["y"] + m.height * 0.62 + 150); bx0, bx1 = 300, 780
+                d_.rounded_rectangle((bx0, by - 4, bx1, by + 4), 4, fill=(255, 255, 255, int(90 * fa)))
+                mx = bx1 - (bx1 - bx0) * e["bar"]; d_.rounded_rectangle((mx - 16, by - 9, mx + 16, by + 9), 6, fill=(235, 40, 50, int(255 * fa)))
+                c.alpha_composite(lay)
+                bl = sprite(("glb",), lambda: fitted("طول المقطع", heavy("tajawal"), 34, 400)); put(c, shadowed(bl, (200, 200, 200), sh=120, blur=6, dy=2), (bx0 + bx1) / 2, by - 34, fa)
     elif k == "mad":
         sz = e["size"] or MAD_SIZE; y0 = e["y"] or MAD_Y; N = MAD_N if e["n"] is None else e["n"]
         ff = heavy(e["font"]); base_col = tuple(e["col"]) if e["col"] else MAD_COL; olc = tuple(e["ol"]) if e["ol"] else MAD_OL

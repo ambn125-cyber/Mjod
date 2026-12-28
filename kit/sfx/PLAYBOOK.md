@@ -38,3 +38,10 @@ Rules seen across the reels:
 - **Half Million café:** no SFX, only a soft music bed whose beat sits every 0.5 s (the hits found are the music).
 - **Taamini insurance + Sukuk camel festival:** no SFX at all, voice + music only.
 - So the rule holds: **ticks on icons, an impact on the hook, a whoosh on whip cuts, a shimmer on gold/spray moments; never on every word.**
+
+## «خمس أساليب موشن» reel (TikTok, Dec 2026 — 51 s, dark motion explainer, music + SFX, no voice)
+- 5.4 s fast whoosh (−17 LUFS, loud) when the «HYPERMOTION» title card lands → our `es_whoosh` on `section_card.py` cards, −24.
+- 6.7 / 10.4 s airy swish / stick-swing on every punch-zoom and photo slide → `es_whoosh` −27 on ZOOM / WHIP.
+- 35.6 s shutter-like digital clicks (4 onsets/s) under the GLITCH «79%» → `es_shutter` / `es_tick` −28 for 0.4 s on `glitch(slices=True)`.
+- 47.2 s success chime on the TikTok end logo → `es_chime` −24 on the last card.
+- Music bed is a steady lo-fi beat ≈ 76 bpm; every scene change sits on a beat. Reference cuts: `kit/sfx/ref/motion5/` (reference only).
