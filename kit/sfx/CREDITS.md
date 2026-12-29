@@ -9,3 +9,6 @@ mood_name ← Mixkit track id: hype_feeling_happy 1076, hype_smile 801, hype_mot
 luxury_hazy_after_hours 1167, luxury_deep_urban 371, calm_lofi04 105, calm_minimal_emotion 720, sport_highlights 676, sport_epical_drums01 601,
 sport_training 50, cinematic_skyline 680, cinematic_possible_dreams 168, cinematic_the_journey 80, arabic_feast_from_the_east 1104,
 arabic_lazy_camel 701, kids_playground_fun 91, kids_swings_and_slides 1057.
+
+ov_sizzle.mp3 ← «Frying Pan Sizzle» by BenjaminNelan, freesound 353124 (found on Openverse), CC0; trimmed + softened.
+mk_fire_soft.mp3 ← mk_fire.mp3 with the single sharp cracks tamed (the raw file has a +45 dB spike).
