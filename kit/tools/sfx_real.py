@@ -1,6 +1,6 @@
 """Mix real sound-effect files (kit/sfx/*.mp3, Mixkit free licence) under a video's audio.
 SFX_CFG = {"name": {"file": "kit/sfx/x.mp3", "peak": sec_of_peak_in_file, "len": seconds_to_use, "db": target_rms_dBFS,
-                    "at": [t, ...]  (peak lands on t)   or   "beds": [[t0, t1], ...] (ambient, looped/trimmed, faded)}}
+                    "at": [t, ...]  (peak lands on t)   or   "beds": [[t0, t1], ...] (ambient, looped/trimmed; optional "fade": [in, out] s)}}
 python3 -I kit/tools/sfx_real.py in.mp4 out.mp4"""
 import json, os, subprocess, sys, wave
 import numpy as np
@@ -26,8 +26,9 @@ for name, c in CFG.items():
             fx[i:e] += s[j:j + e - i]; n += 1
     for t0, t1 in c.get("beds", []):
         L = int((t1 - t0) * SR); reps = int(np.ceil(L / len(src))); s = np.concatenate([src] * reps)[:L]
-        s = fit(fade(s, 0.8, 0.8), c["db"]); i = int(t0 * SR); e = min(len(fx), i + L); fx[i:e] += s[:e - i]; n += 1
-mix = np.clip(a + fx, -1, 1); tmp = OUT + ".wav"
+        s = fit(fade(s, *c.get("fade", [0.8, 0.8])), c["db"]); i = int(t0 * SR); e = min(len(fx), i + L); fx[i:e] += s[:e - i]; n += 1
+mix = a + fx; mix = mix / max(1.0, np.abs(mix).max() / 0.98)  # turn down instead of clipping
+tmp = OUT + ".wav"
 with wave.open(tmp, "wb") as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype(np.int16).tobytes())
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", VIDEO, "-i", tmp, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac",
