@@ -252,6 +252,11 @@ Disliked: the kashida "Zinco" style (`render_zn.py`) — don't offer it again. A
 - **Grade presets** `kit/tools/grade.py in out <food|luxury|clinic|night|store|vivid> [strength] [--preview t]` on the SOURCE before captions.
 - **Post caption** with every delivery: rules in `kit/POST_CAPTION.md` (dialect, offer, 📍 place, call to action, #إعلان on paid ads, 6–9 hashtags, code block).
 
+## DaVinci Resolve (Dec 2026, user «ابي حل يخليني اربط»; his PC = Windows, Resolve installed, free/Studio not yet known)
+- Official link (from the @ahmed_kemell.99 TikTok he sent, confirmed on the web): Resolve **21.1+ Studio** → File → Setup AI Assistants → Install → Configure in the Claude desktop app, then ask Claude ON HIS COMPUTER; the cloud session can't reach Resolve.
+- Free version: `kit/davinci/pack.py name clean.mp4 captioned.mp4 sfx_cfg.json spec.py out.zip` → zip with `install.bat` + `Mjod_Import.lua` (button Workspace → Scripts → Mjod_Import: new project, V1 clean, V2 captioned, A1 voice, A2 SFX, captions.srt in the pool). Tested only against a mock API here, not in real Resolve yet.
+- He does NOT want B Studio (bassam) used: work with our own tools.
+
 ## Audio clean-up (user asks «عزل وصفّيه» / noisy voice)
 - `ffmpeg -i src -vn -af "highpass=f=80,arnndn=m=kit/tools/rnnoise_sh.rnnn:mix=0.9,afftdn=nf=-30,equalizer=f=3500:t=q:w=1:g=2,loudnorm=I=-14:TP=-1.5:LRA=11" -ar 48000 -c:a aac -b:a 192k clean.m4a`, then mux it over the rendered video (`-map 0:v -map 1:a`). RNNoise model from GregorR/rnnoise-models (sh). Stars Smile: noise floor −59 → −75 dB, loudness −7.6 → −14 LUFS.
 
