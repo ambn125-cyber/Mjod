@@ -44,7 +44,7 @@ captioned and edited. Everything below was learned over many deliveries — foll
    GitHub rejects files > 100MB: for videos > 2 min encode HQ at `-b:v 3000k -maxrate 3600k`.
 2. Commit + push to the working branch (`git push -u origin <branch>`; GitHub warns >50MB but accepts).
 3. Send `<name>_share.mp4` with SendUserFile (display=render).
-4. Give the HQ link: `https://github.com/ambn125-cyber/Mjod/raw/<branch>/<name>_HQ.mp4`
+4. HQ link only when he asks (user Dec 2026 «ولا روابط مع الكابشن») — just say the high-quality copy is ready: `https://github.com/ambn125-cyber/Mjod/raw/<branch>/<name>_HQ.mp4`
 5. List any uncertain words/names.
 6. Use `kit/tools/deliver.py` for steps 1 (loudness −14 LUFS), run `qc.py` before it, and add the post caption (`kit/POST_CAPTION.md`).
 
@@ -255,7 +255,7 @@ Disliked: the kashida "Zinco" style (`render_zn.py`) — don't offer it again. A
 - **Grade presets** `kit/tools/grade.py in out <food|luxury|clinic|night|store|vivid> [strength] [--preview t]` on the SOURCE before captions.
 - **Cinematic grade** `kit/tools/cine_grade.py in out cfg.json [--preview t,..]` (Dec 2026, his question «هل دافنشي يفرق؟»): per-shot white balance matched between cuts (`cuts` list), S-curve + highlight roll-off, soft warm/cool split with skin and blues protected, bloom, light vignette, grain; run on the SOURCE before captions, ~2 min per 37 s; close-ups with no white area → `"balance": 0` for that shot; example `kit/brands/alhakiba/cine.json`.
 - **Before captions, look at slogans/text on clothes in close-ups** (Hakiba gloves shot had «JESUS / It's not a religion» on the shirt, missed in v1) — crop or reframe and tell him.
-- **Post caption** with every delivery: rules in `kit/POST_CAPTION.md` (dialect, offer, 📍 place, call to action, **no hashtags** — user Dec 2026 «مايحتاج ترسل هشتاقات»; plain word «إعلان» on paid ads, code block).
+- **Post caption** with every delivery: rules in `kit/POST_CAPTION.md` (dialect, offer, 📍 place, call to action, **no hashtags** — user Dec 2026 «مايحتاج ترسل هشتاقات»; **no links** in or with the caption — «ولا روابط مع الكابشن»; plain word «إعلان» on paid ads, code block).
 
 ## DaVinci Resolve (Dec 2026, user «ابي حل يخليني اربط»; his PC = Windows, Resolve **20 free** — title bar has no «Studio», so the official link below is not available to him; use the zip button)
 - Official link (from the @ahmed_kemell.99 TikTok he sent, confirmed on the web): Resolve **21.1+ Studio** → File → Setup AI Assistants → Install → Configure in the Claude desktop app, then ask Claude ON HIS COMPUTER; the cloud session can't reach Resolve.
