@@ -13,9 +13,11 @@ for s, o in ((clean, "clean"), (cap, "captioned")):
 sil = f"{tmp}/sil.mp4"; env = dict(os.environ, SFX_CFG=open(cfg).read()); mixer = f"{here}/../tools/sfx_real.py"
 run(*ff, "-i", cap, "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-shortest", sil)
 run(sys.executable, "-I", mixer, sil, f"{tmp}/fx.mp4", env=env); run(sys.executable, "-I", mixer, cap, f"{tmp}/mix.mp4", env=env)
-e = subprocess.run(["ffmpeg", "-i", f"{tmp}/mix.mp4", "-vn", "-af", "ebur128,volumedetect", "-f", "null", "-"], capture_output=True, text=True).stderr
-g = min(-14 - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", e)[-1]), 6,
-        -1.5 - float(re.findall(r"max_volume: (-?[\d.]+) dB", e)[-1]))   # never clip: he can raise it in Resolve
+e = subprocess.run(["ffmpeg", "-i", f"{tmp}/mix.mp4", "-vn", "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
+import numpy as np
+pcm = [np.frombuffer(subprocess.check_output([*ff, "-i", s, "-vn", "-ac", "2", "-ar", "48000", "-f", "f32le", "-"]), np.float32) for s in (cap, f"{tmp}/fx.mp4")]
+m = min(map(len, pcm)); peak = 20 * np.log10(max(np.abs(pcm[0][:m] + pcm[1][:m]).max(), np.abs(pcm[0]).max()))   # float: AAC decodes above 0 dBFS
+g = min(-14 - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", e)[-1]), 6, -1.5 - peak)   # never clip: he can raise it in Resolve
 for s, o in ((cap, "voice"), (f"{tmp}/fx.mp4", "sfx")):
     run(*ff, "-i", s, "-vn", "-af", f"volume={g}dB,apad,atrim=0:{nf/30}", "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", f"{d}/{o}.wav")
 ns = dict(pop=lambda a, b, top=None, big=None, tag=None, **k: dict(a=a, b=b, t=" ".join(x[0] for x in (top, big, tag) if x)), card=lambda *a, **k: None)
