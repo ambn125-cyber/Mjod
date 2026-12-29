@@ -62,3 +62,11 @@ Rules seen across the reels:
 - 60 s: mouse **click** on the globe icon («ادخلوا الموقع») (−24) → `click.mp3`. Ours: real-sfx vendor `double-click.mp3` −26.
 - 64–65.5 s: TikTok's own end jingle (not the editor's).
 - Rule: long silences between — SFX only on the visual moves (frame, whip, labels, icons, click), never under plain talking.
+
+## prompts.chat reel by @3bdalr7man_ai (Dec 2026, dark-teal screen explainer, 46 s) — refs `kit/sfx/ref/prompts_chat/`
+- No music worth hearing: the bed sits ≈ −51 dB, voice ≈ −14 dB; the effects carry the rhythm.
+- 1.6 s low **thud** when the shelf of cards is full and the title pill is up (−18 dB, the loudest edit sound) → `title_thud.wav`. Ours: `es_pop` + low boom −22, once, on the hook.
+- 11.3 / 12.6 / 25+ s soft **pop** as each pill lands («مجاني», «ترجمة») (≈ −28) → `pill_pop.wav`. Ours: `es_pop` −28 on every `link()` pill.
+- 15.6–16.5 s quick **ticks** while the search word is typed (≈ −32) → `type_ticks.wav`. Ours: `es_tick` −32 under `search()` / `typer()`.
+- 31.4 / 35.5 / 39.6 s dull **card-in** hit when a new window lands (≈ −28) → `card_in.wav`. Ours: soft whoosh −30 on `site()`.
+- 46.2 s loud jingle = TikTok's own outro.
