@@ -6,6 +6,7 @@ captioned and edited. Everything below was learned over many deliveries — foll
 
 ## Talking to the user
 - **Always reply in Saudi Arabic dialect** (user re-stressed «دايم كلمني عربي» after one English slip — every single reply, even short status lines), short and friendly. No English in replies except file names/links — the user complained again («عربي», «اكتب بالعربي») after an English status line and a Latin site name: write site names in Arabic too (أوبن فيرس).
+- **The user does not read English** (said it Dec 2026 while following on-screen steps): never tell them an English menu name — mark the exact spot on THEIR screenshot (yellow box + arrow + number, Arabic label) and send the picture, one step at a time.
 - They care a lot about **speed**. Say in one line what you're doing during long steps. Never re-render the whole
   video for a small fix if a segment re-render + splice works (see "Quick fixes").
 - When a name, word or price is unclear in the audio: **do not guess silently**. Write your best guess, deliver,
