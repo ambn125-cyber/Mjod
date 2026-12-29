@@ -255,6 +255,7 @@ Disliked: the kashida "Zinco" style (`render_zn.py`) — don't offer it again. A
 ## DaVinci Resolve (Dec 2026, user «ابي حل يخليني اربط»; his PC = Windows, Resolve **20 free** — title bar has no «Studio», so the official link below is not available to him; use the zip button)
 - Official link (from the @ahmed_kemell.99 TikTok he sent, confirmed on the web): Resolve **21.1+ Studio** → File → Setup AI Assistants → Install → Configure in the Claude desktop app, then ask Claude ON HIS COMPUTER; the cloud session can't reach Resolve.
 - Free version: `kit/davinci/pack.py name clean.mp4 captioned.mp4 sfx_cfg.json spec.py out.zip` → zip with `install.bat` + `Mjod_Import.lua` (button Workspace → Scripts → Mjod_Import: new project, V1 clean, V2 captioned, A1 voice, A2 SFX, captions.srt in the pool). Tested only against a mock API here, not in real Resolve yet.
+- Free live link (what he asked for): github saadk408/davinci-resolve-lua-mcp (MIT, v0.2.0) — source checked Dec 2026: no network, no process launching, writes only Resolve's Scripts/Utility folder + its own state folder; the released .mcpb itself was not compared with the source. Needs Resolve **21.1 free** (his is 20 → update first, back up projects), Claude Desktop, and Workspace → Scripts → resolve_mcp_bridge after every launch; Windows is experimental/untested by the author. Control from the phone is unproven and always needs the PC on.
 - He does NOT want B Studio (bassam) used: work with our own tools.
 
 ## Audio clean-up (user asks «عزل وصفّيه» / noisy voice)
