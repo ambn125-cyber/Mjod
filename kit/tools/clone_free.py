@@ -6,12 +6,13 @@ cfg {"col":{"name":[[top rgb],[bottom rgb],[outline rgb],[rim rgb]]},
  "text":[{"t0","t1","lines":[{"y","runs":[[word,colour,size,t],..]}]}]      runs laid right→left on one straight line; line "x","max" = centre / max width
  "clone":[{"png","t0","t1","from":[x,y,w],"to":[x,y,w],"tb":burst time,"burst":"ببلاش","bs":190,"bx","by" offset}]   out of his hands
  "pair":[{"png","part":"whole|half|quarter","t0","tc" copy time,"tb" burst time,"t1","xr","xl","y","w","plus":1}]
- "whip":[t,..]}"""
-import json, math, subprocess, sys
+ "whip":[t,..]}   env PART="a,b" = render only a–b s without audio (run parts side by side, concat, mux the audio)"""
+import json, math, os, subprocess, sys
 import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 src, out, FD, cfg = sys.argv[1:5]
+PART = [float(v) for v in os.environ["PART"].split(",")] if os.environ.get("PART") else None
 PRE = [float(v) for v in sys.argv[5].split(",")] if len(sys.argv) > 5 else None
 C = json.load(open(cfg)); COL = C["col"]; WHIP = C.get("whip", [])
 W, H, FPS = 1080, 1920, 30
@@ -137,15 +138,17 @@ def whip(fr, t):
 
 EV = [(clone, e) for e in C.get("clone", [])] + [(pair, e) for e in C.get("pair", [])] + [(text, e) for e in C.get("text", [])]
 cap = subprocess.Popen(["ffmpeg", "-v", "error", "-i", src, "-r", str(FPS), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
-enc = None if PRE else subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", src, "-map", "0:v", "-map", "1:a?",
+enc = None if PRE else subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", src, "-map", "0:v", *(["-an"] if PART else ["-map", "1:a?"]),
                                          "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                                          "-c:v", "libx264", "-preset", "veryfast", "-crf", "15", "-pix_fmt", "yuv420p", "-c:a", "copy", out], stdin=subprocess.PIPE)
+P0, P1 = [round(v * FPS) for v in PART] if PART else (0, 10 ** 9)
 want = {round(t * FPS) for t in PRE} if PRE else set(); n = 0
 while True:
     raw = cap.stdout.read(W * H * 3)
     if len(raw) < W * H * 3: break
     t = n / FPS
-    if not PRE or n in want:
+    if n >= P1: break
+    if (not PRE and n >= P0) or n in want:
         fr = whip(np.frombuffer(raw, np.uint8).reshape(H, W, 3), t); on = [(f, e) for f, e in EV if e["t0"] <= t < e["t1"]]
         if on:
             im = Image.fromarray(fr).convert("RGBA")
@@ -155,6 +158,6 @@ while True:
         else: enc.stdin.write(fr.tobytes())
     n += 1
     if PRE and n > max(want): break
-cap.kill() if PRE else cap.wait()
+cap.kill() if PRE or PART else cap.wait()
 if enc: enc.stdin.close(); enc.wait()
 print("done", n)
