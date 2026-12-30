@@ -41,6 +41,8 @@ captioned and edited. Everything below was learned over many deliveries — foll
 
 - **App-ad and brand-film lessons** (from the guides + `motion-reel.zip` the user sent, Dec 2026; own wording, the files themselves are NOT in the repo — no redistribution licence; not installed, needs ~500 MB of npm + his OK): the ad lives inside the client's real app screens (never drawn UI), each product lifts out of its own tile, held ~1 s, all enter the same way; storyboard first; one timing file for picture + sound; no still hold > ~1.8 s except the end; only true claims from the client's own site; unofficial ads must say so on screen; his handle small all through. Use only with our own story — don't reuse that creator's lines or scenes.
 
+- **His own TikTok numbers** (read-only, Dec 2026, 93 promoted videos): before planning or cutting a video read `.claude/skills/video-idea/refs/results.md` — the median viewer leaves at ~5 s, so the strongest offer / shot goes before second 3; price tours hold best, car videos worst; openings bring followers. Repeat with `kit/tools/tiktok_report.py`. Never change his campaigns while reading; client names + numbers stay in the chat (public repo).
+
 - **Plan before filming — skill `video-idea`** (user «فكرة المقطع ومنتاجه مافي مهاره نربطها», Dec 2026): when he names a client/offer before shooting → read the log, 3 concepts, hooks, script, **shot list + what each effect needs from the camera**, edit plan. Built on `viral-hooks` (rediumvex, MIT, 100 hook formulas) and the ideation, hook and review references of `creative-director` (Vitali2011, MIT; its AI-video, song and Blender parts were left out on purpose). Hooks must be true: no invented experience, numbers or fake urgency.
 
 ## Delivery checklist
