@@ -1,5 +1,33 @@
-{"boom": {"file": "kit/sfx/es_boom.wav", "peak": 0.13, "len": 0.37, "db": -12, "at": [2.40]},
- "sizzle": {"file": "kit/sfx/ov_sizzle.mp3", "db": -22, "beds": [[4.55, 9.05]], "fade": [0.25, 0.35]},
- "fire": {"file": "kit/sfx/mk_fire_soft.mp3", "db": -27, "beds": [[6.35, 9.05]], "fade": [0.2, 0.35]},
- "chime": {"file": "kit/sfx/es_chime.wav", "peak": 0.07, "len": 0.46, "db": -19, "at": [16.95, 23.61]},
- "whoosh": {"file": "kit/sfx/es_whoosh.wav", "peak": 0.24, "len": 0.39, "db": -18, "at": [2.95, 13.55, 28.68, 43.35]}}
+{
+ "boom": {
+  "file": "kit/sfx/es_boom.wav",
+  "peak": 0.13,
+  "len": 0.37,
+  "db": -12,
+  "at": [
+   2.4
+  ]
+ },
+ "chime": {
+  "file": "kit/sfx/es_chime.wav",
+  "peak": 0.07,
+  "len": 0.46,
+  "db": -19,
+  "at": [
+   16.95,
+   23.61
+  ]
+ },
+ "whoosh": {
+  "file": "kit/sfx/es_whoosh.wav",
+  "peak": 0.24,
+  "len": 0.39,
+  "db": -18,
+  "at": [
+   2.95,
+   13.55,
+   28.68,
+   43.35
+  ]
+ }
+}
