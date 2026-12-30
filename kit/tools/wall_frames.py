@@ -30,7 +30,7 @@ def edge(i, guess, w):
         if d[q] > 2.2 and not inside: out[j] = yy
     ok = ~np.isnan(out)
     if ok.sum() < 12: return guess
-    r = out - guess; s = np.interp(X, X[ok], r[ok]); s = np.array([np.median(s[max(0, j - 4):j + 5]) for j in range(len(X))]); return guess + s
+    r = out - guess; s = np.interp(X, X[ok], r[ok]); s = np.array([np.median(s[max(0, j - 9):j + 10]) for j in range(len(X))]); return guess + s
 
 
 for S in cfg["shots"]:
@@ -41,7 +41,7 @@ for S in cfg["shots"]:
         for i in rng: L[i] = q = .5 * q + .5 * edge(i, q, 16) if S.get("slow", 1) else edge(i, q, 30)
     M = {i: cv2.imread(f"{D}/m{i:04d}.png", 0) for i in range(a, b)}
     for i in range(a, b):
-        ids = [min(b - 1, max(a, i + d)) for d in (-2, -1, 0, 1, 2)]; ln = np.mean([L[j] for j in ids], 0) + 5
+        ids = [min(b - 1, max(a, i + d)) for d in (-2, -1, 0, 1, 2)]; ln = np.mean([L[j] for j in ids], 0) - 7   # a sliver of real wall above the sofa is invisible on the rebuilt wall; cutting into the sofa is not
         md = np.median(np.stack([M[j] for j in ids]), 0).astype(np.float32) / 255; m = np.maximum(M[i].astype(np.float32) / 255, cv2.erode(md, np.ones((7, 7))))
         m = np.clip((cv2.GaussianBlur(m, (0, 0), 1.2) - .25) / .6, 0, 1); al = np.zeros((1920, 1080), np.float32); al[Y0:Y1] = m; al[Y1:] = 1
         yy = np.arange(1920)[:, None] - np.interp(np.arange(1080), X, ln)[None]; al = np.maximum(al, np.clip(yy / 5 + .5, 0, 1))
