@@ -41,6 +41,8 @@ captioned and edited. Everything below was learned over many deliveries — foll
 
 - **App-ad and brand-film lessons** (from the guides + `motion-reel.zip` the user sent, Dec 2026; own wording, the files themselves are NOT in the repo — no redistribution licence; not installed, needs ~500 MB of npm + his OK): the ad lives inside the client's real app screens (never drawn UI), each product lifts out of its own tile, held ~1 s, all enter the same way; storyboard first; one timing file for picture + sound; no still hold > ~1.8 s except the end; only true claims from the client's own site; unofficial ads must say so on screen; his handle small all through. Use only with our own story — don't reuse that creator's lines or scenes.
 
+- **Plan before filming — skill `video-idea`** (user «فكرة المقطع ومنتاجه مافي مهاره نربطها», Dec 2026): when he names a client/offer before shooting → read the log, 3 concepts, hooks, script, **shot list + what each effect needs from the camera**, edit plan. Built on `viral-hooks` (rediumvex, MIT, 100 hook formulas) and the ideation, hook and review references of `creative-director` (Vitali2011, MIT; its AI-video, song and Blender parts were left out on purpose). Hooks must be true: no invented experience, numbers or fake urgency.
+
 ## Delivery checklist
 1. Render final → `<name>_HQ.mp4` (`-crf 20 -maxrate 6000k -bufsize 12000k`) and `<name>_share.mp4`
    (`-b:v 2600k -maxrate 3200k`; ~1300k for videos > 2 min) in the repo root.
