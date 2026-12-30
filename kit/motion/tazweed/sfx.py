@@ -24,4 +24,6 @@ C = {
  "big": dict(file=K + "es_boom.wav", peak=.13, len=.37, db=-29, at=r([T["sixty"] + .1, T["nine"] + .08])),
  "shine": dict(file=K + "es_shimmer.wav", peak=.2, len=.94, db=-33, at=r([T["nine"] + .3])),
  "net": dict(file=K + "es_swipe.wav", peak=.14, len=.54, db=-32, at=r([T["fill"] + .05, T["net"] + .75]))}
+LOW = 5   # he found the first mix a bit loud
+for k, v in C.items(): v["db"] -= LOW + (2 if k in ("whip", "tank", "big", "clank2", "cylinder") else 0)
 print(json.dumps(C))
