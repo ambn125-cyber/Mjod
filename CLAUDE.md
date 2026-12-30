@@ -43,6 +43,8 @@ captioned and edited. Everything below was learned over many deliveries — foll
 
 - **His own TikTok numbers** (read-only, Dec 2026, 93 promoted videos): before planning or cutting a video read `.claude/skills/video-idea/refs/results.md` — the median viewer leaves at ~5 s, so the strongest offer / shot goes before second 3; price tours hold best, car videos worst; openings bring followers. Repeat with `kit/tools/tiktok_report.py`. Never change his campaigns while reading; client names + numbers stay in the chat (public repo).
 
+- **`find-skills`** (Vercel, MIT, the user sent the zip, Dec 2026): searches the public skills library (skills.sh) when we need a new ability; house rules at the top of its SKILL.md — search only, read + licence check, his OK before installing.
+
 - **Plan before filming — skill `video-idea`** (user «فكرة المقطع ومنتاجه مافي مهاره نربطها», Dec 2026): when he names a client/offer before shooting → read the log, 3 concepts, hooks, script, **shot list + what each effect needs from the camera**, edit plan. Built on `viral-hooks` (rediumvex, MIT, 100 hook formulas) and the ideation, hook and review references of `creative-director` (Vitali2011, MIT; its AI-video, song and Blender parts were left out on purpose). Hooks must be true: no invented experience, numbers or fake urgency.
 
 ## Delivery checklist
