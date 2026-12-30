@@ -12,3 +12,4 @@ arabic_lazy_camel 701, kids_playground_fun 91, kids_swings_and_slides 1057.
 
 ov_sizzle.mp3 ← «Frying Pan Sizzle» by BenjaminNelan, freesound 353124 (found on Openverse), CC0; trimmed + softened.
 mk_fire_soft.mp3 ← mk_fire.mp3 with the single sharp cracks tamed (the raw file has a +45 dB spike).
+- Smoke clips `kit/smoke/*.mp4` (vanish effect): Mixkit stock videos 45298, 50945, 1966, 1967 — Mixkit Stock Video Free License
