@@ -70,3 +70,12 @@ Rules seen across the reels:
 - 15.6–16.5 s quick **ticks** while the search word is typed (≈ −32) → `type_ticks.wav`. Ours: `es_tick` −32 under `search()` / `typer()`.
 - 31.4 / 35.5 / 39.6 s dull **card-in** hit when a new window lands (≈ −28) → `card_in.wav`. Ours: soft whoosh −30 on `site()`.
 - 46.2 s loud jingle = TikTok's own outro.
+
+## Two «Volt» plugin reels, @mohmedi157 (70 s) + @islam.media.ae (58 s) (Dec 2026) — refs `kit/sfx/ref/volt/`
+- Both: practically no music, SFX only on the big moves, quiet under the voice (voice ≈ −21 dB average).
+- 0.1 s **the loudest edit sound** (−15.6 dB): whoosh + landing as the 3D photo ring drops in → `ring_drop.mp3`. Ours: `es_whoosh` −22 + soft `es_boom` −26 when `ring` lands (≈ 0.6 s after t0).
+- 6.2 s (−28) a window slides in → `window_in.mp3`; 11.7–12.2 s (−28 → −22) a wall of cards flies in → `cards_in.mp3`. Ours: soft whoosh −30.
+- 16.5 / 35.3 s (−26) his shot shrinks into the circle → `face_circle.mp3`. Ours: `es_swipe` −28 at the start of `pip`.
+- 48.8 s (−24) the background vanishes on «إزالة الخلفية» → `bg_remove.mp3`.
+- Second reel: 6.2 s (−24) the big «2 ساعتين» number + clock land → `hero_number.mp3`; 16.7 s (−27) window in; between them nothing.
+- 66 / 53.7 s = TikTok's own outro.

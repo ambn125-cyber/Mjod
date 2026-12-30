@@ -36,6 +36,14 @@ cfg = {"fx": [ {"k": "<kind>", "t0": a, "t1": b, ...}, ... ]}
   pixel      attention on a sign / product: box=[x0,y0,x1,y1] turns into big pixels that resolve back to sharp + a soft glow
   crack      glass crack: white cracks spread from cx,cy (0..1) at t0 (impact), hold, then at brk (s after t0) the frame
              breaks into shards that fall away and show the live shot (put brk right on the next shot)
+  ring       (Volt reels, Dec 2026) 3D ring of curved photo cards around the person: back row passes behind the head, front row
+             below the face; drops in from the top while spinning, falls out at the end. imgs=[paths] (repeated to n=12 cards),
+             R=520, h=390 (card height), y=auto (centre of the back row = head), drop=560 (front row that much lower), speed=0.35,
+             only="back" = just the arc behind the head (hands / product stay clear). Whole photos, never food cut-outs.
+  liquid     «liquid glass» pill: bends + blurs what is behind it, bright rim, gradient text wiped in; text, y=1180, cx=540,
+             size=110, col=[r,g,b] accent, logo=path (instead of / before the text)
+  pip        his shot shrinks into a circle on top of a rounded window that plays media=path (screen recording / image, bt0=);
+             bg=[r,g,b], col=[r,g,b] rim, face=[x,y,r] (auto from the person), wy=640, wh=1000 (window top / height)
   frontpage  front page: the shot shrinks into a newspaper front page (photo in black & white),
              name="جريدة تبوك", head="headline", sub="small line", date="الأحد ٢٨ ديسمبر"
 """
@@ -50,7 +58,7 @@ FONTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fonts")
 FX = json.load(open(CFG))["fx"]
 CFG_DIR = os.path.dirname(os.path.abspath(CFG))
 fps = eval(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", SRC], capture_output=True, text=True).stdout.strip() or "30")
-MASK_KINDS = {"wall", "swoosh", "behind", "sticker", "papercut", "vertigo", "window", "orbit", "wordmask", "tunnel"}
+MASK_KINDS = {"wall", "swoosh", "behind", "sticker", "papercut", "vertigo", "window", "orbit", "wordmask", "tunnel", "ring", "pip"}
 STATE = {}   # per-effect state across frames (tracking, frozen frame, before-video reader)
 LAST = {"im": None}
 _ses = None
@@ -279,6 +287,68 @@ def rounded(im, r):
 def scaled_about(img, s, cx, cy):
     """zoom img by s about pixel (cx, cy), output same size"""
     return img.transform(img.size, Image.AFFINE, (1 / s, 0, cx - cx / s, 0, 1 / s, cy - cy / s), resample=Image.BILINEAR)
+
+
+def ring_tex(e):
+    """unrolled ring: n rounded cards side by side with gaps (RGBA array)"""
+    n = e.get("n", 12); R = e.get("R", 520); h = e.get("h", 390); cw = int(2 * math.pi * R / n); gap = e.get("gap", 22); q = 1.5
+    tex = Image.new("RGBA", (int(cw * n * q), int(h * q)), (0, 0, 0, 0)); w_ = int((cw - gap) * q); h_ = int(h * q)
+    for i in range(n):
+        im = Image.open(os.path.join(CFG_DIR, e["imgs"][i % len(e["imgs"])])).convert("RGB")
+        z = max(w_ / im.width, h_ / im.height); im = im.resize((math.ceil(im.width * z), math.ceil(im.height * z)), Image.LANCZOS)
+        l, t_ = (im.width - w_) // 2, (im.height - h_) // 2; c = rounded(im.crop((l, t_, l + w_, t_ + h_)), int(26 * q))
+        ImageDraw.Draw(c).rounded_rectangle((1, 1, w_ - 2, h_ - 2), int(26 * q), outline=(255, 255, 255, 150), width=3)
+        tex.paste(c, (int((i * cw + gap / 2) * q), 0))
+    return np.asarray(tex)
+
+
+def ring_layer(tex, e, spin, cy, camh, front):
+    """ray-cast the cylinder: near wall (front) or far wall, camera above so the far wall sits higher"""
+    import cv2
+    R, D, h = e.get("R", 520), e.get("D", 1700), e.get("h", 390)
+    x = (np.arange(W, dtype=np.float32) - W / 2) / D; disc = D * D - (1 + x * x) * (D * D - R * R)
+    ok = disc > 0; sq = np.sqrt(np.maximum(disc, 0)); s_ = (D - sq if front else D + sq) / (1 + x * x)
+    th = np.arctan2(x * s_, D - s_) if front else -np.arctan2(x * s_, -(D - s_)) + math.pi    # far wall seen from inside
+    u = ((th + spin) / (2 * math.pi)) % 1.0 * tex.shape[1]
+    yv = (np.arange(H, dtype=np.float32) - cy) / D
+    v = (yv[:, None] * s_[None, :] - camh + h / 2) / h * tex.shape[0]
+    mu = np.repeat(u[None, :], H, 0).astype(np.float32); mu[:, ~ok] = -9
+    out = cv2.remap(tex, mu, v.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0))
+    if not front: out = out.copy(); out[..., :3] = (out[..., :3] * 0.82).astype(np.uint8)
+    return out
+
+
+def liquid_glass(im, box, rad, a, tint=(255, 255, 255)):
+    """refracting glass plate pasted on im (RGB)"""
+    import cv2
+    x0, y0, x1, y1 = box; w, h = x1 - x0, y1 - y0
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); px, py = xx - w / 2 + .5, yy - h / 2 + .5
+    qx, qy = np.abs(px) - (w / 2 - rad), np.abs(py) - (h / 2 - rad)
+    sd = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - rad      # <0 inside
+    mask = np.clip(0.5 - sd, 0, 1); bev = np.clip(1 + sd / 34, 0, 1) ** 2                               # 1 at the edge, 0 inside
+    src = np.asarray(im); mx = np.clip(xx + x0 - px / (w / 2) * bev * 60, 0, W - 1); my = np.clip(yy + y0 - py / (h / 2) * bev * 60, 0, H - 1)
+    g = cv2.GaussianBlur(cv2.remap(src, mx.astype(np.float32), my.astype(np.float32), cv2.INTER_LINEAR), (0, 0), 9).astype(np.float32)
+    g = g * 0.80 + np.array(tint, np.float32) * 0.14 + 6
+    ny = -py / (h / 2); nx = -px / (w / 2); lit = np.clip(0.45 + 0.55 * (ny * 0.8 + nx * 0.4), 0, 1) + 0.55 * np.clip(-(ny * 0.8 + nx * 0.4), 0, 1)
+    rim = np.clip(1 - np.abs(sd + 3) / 3.2, 0, 1) * lit; g = g + (255 - g) * (rim * 0.95 + bev * 0.10)[..., None]
+    c = im.convert("RGBA"); sh = Image.new("RGBA", (w + 120, h + 120), (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle((60, 74, w + 60, h + 74), rad, fill=(0, 0, 0, int(95 * a)))
+    c.alpha_composite(sh.filter(ImageFilter.GaussianBlur(20)), (max(0, x0 - 60), max(0, y0 - 60)), (max(0, 60 - x0), max(0, 60 - y0)))
+    c.alpha_composite(Image.fromarray(np.dstack([np.clip(g, 0, 255), mask * 255 * a]).astype(np.uint8), "RGBA"), (x0, y0))
+    return c.convert("RGB")
+
+
+def media_frame(e, dt, key="media"):
+    """frame of a video / image used inside an effect"""
+    pth = os.path.join(CFG_DIR, e[key])
+    if pth.lower().endswith((".png", ".jpg", ".jpeg")): return cache(("mf", pth), lambda: Image.open(pth).convert("RGB"))
+    import cv2
+    st = STATE.setdefault(("mf", id(e)), {}); want = e.get("bt0", 0) + dt
+    if "cap" not in st: st["cap"] = cv2.VideoCapture(pth); st["f"] = st["cap"].get(cv2.CAP_PROP_FPS) or 30; st["i"] = -1; st["cap"].set(cv2.CAP_PROP_POS_MSEC, 1000 * want); st["i0"] = want
+    while st["i"] < 0 or (st["i0"] + (st["i"] + 1) / st["f"]) <= want:
+        ok, fr = st["cap"].read()
+        if not ok: break
+        st["i"] += 1; st["last"] = Image.fromarray(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB))
+    return st["last"]
 
 
 def apply(im, t, pm_get):
@@ -602,6 +672,74 @@ def apply(im, t, pm_get):
                     sh = sh.rotate(ang, center=(A[2][0], A[2][1]), resample=Image.BILINEAR).transform((W, H), Image.AFFINE, (1, 0, -dx, 0, 1, -dy), resample=Image.BILINEAR)
                     c.alpha_composite(sh)
                 im = c.convert("RGB")
+        elif k == "ring":
+            import cv2
+            pm = pm_get(); st = STATE.setdefault(id(e), {}); tex = cache(("rg", id(e)), lambda: ring_tex(e))
+            if "yb" not in st:
+                bb = pm.point(lambda v: 255 if v > 128 else 0).getbbox() or (300, 500, 780, H); st["yb"] = e.get("y") or bb[1] + 170
+            R, D = e.get("R", 520), e.get("D", 1700); sf, sb = D / (D - R), D / (D + R)
+            camh = e.get("drop", 560) / (sf - sb); cy = st["yb"] - camh * sb                     # back row centre = yb, front row = yb + drop
+            pos = lambda q: -1500 * (1 - ease(q / 0.75)) + 1700 * max(0.0, (q - (dur - 0.45)) / 0.45) ** 2
+            off = pos(dt); vel = int(min(90, abs(off - pos(max(0, dt - 1 / fps))) * 0.6))
+            spin = e.get("speed", 0.35) * dt - 1.5 * (1 - ease(dt / 1.1))
+            for front in ((False,) if e.get("only") == "back" else (False, True)):
+                lay = ring_layer(tex, e, spin, cy + off, camh, front)
+                if vel > 3:                                                                      # vertical motion blur (premultiplied)
+                    p_ = lay.astype(np.float32); p_[..., :3] *= p_[..., 3:] / 255; p_ = cv2.blur(p_, (1, vel | 1)); al = np.maximum(p_[..., 3:], 1) / 255; p_[..., :3] /= al; lay = np.clip(p_, 0, 255).astype(np.uint8)
+                li = Image.fromarray(lay, "RGBA"); sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+                sh.putalpha(li.getchannel("A").resize((W // 4, H // 4)).filter(ImageFilter.GaussianBlur(5)).resize((W, H)).point(lambda v: v * 90 // 255))
+                both = Image.new("RGBA", (W, H), (0, 0, 0, 0)); both.alpha_composite(sh, (0, 14)); both.alpha_composite(li)
+                if front: c = im.convert("RGBA"); c.alpha_composite(both); im = c.convert("RGB")
+                else: im = over_person(im, both, pm)
+        elif k == "liquid":
+            acc = tuple(e.get("col", [60, 190, 230])); size = e.get("size", 110); parts = []
+            if e.get("logo"):
+                def _lg():
+                    l_ = Image.open(os.path.join(CFG_DIR, e["logo"])).convert("RGBA"); z = e.get("logo_h", 120) / l_.height; return l_.resize((int(l_.width * z), int(l_.height * z)), Image.LANCZOS)
+                parts.append(cache(("lgl", id(e)), _lg))
+            if e.get("text"):
+                def _lt():
+                    m = fit_mask(e["text"], e.get("font", "lalezar"), size, 720); a = np.asarray(m).astype(np.float32) / 255
+                    g = np.linspace(0, 1, a.shape[0])[:, None, None] * np.ones(a.shape + (1,)); rgb = np.array([255, 255, 255]) * (1 - np.clip(g * 1.5 - 0.35, 0, 1)) + np.array(acc) * np.clip(g * 1.5 - 0.35, 0, 1)
+                    b_ = Image.fromarray(np.dstack([rgb, a * 255]).astype(np.uint8), "RGBA"); o = Image.new("RGBA", m.size, tuple(int(v * 0.25) for v in acc) + (255,))
+                    o.putalpha(m.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(4)).point(lambda v: min(255, int(v * 1.1)))); o.alpha_composite(b_); return o
+                parts.append(cache(("lgt", id(e)), _lt))
+            tw = sum(p_.width for p_ in parts) + 10 * (len(parts) - 1); w1 = tw + 60; h1 = e.get("hh", int(size * 1.55))
+            grow = ease(dt / 0.4) + (0.05 * math.sin((dt - 0.4) * 13) * math.exp(-(dt - 0.4) * 7) if dt > 0.4 else 0); w_ = int(h1 + (w1 - h1) * grow) // 2 * 2
+            cx, cy = e.get("cx", W // 2), e.get("y", 1180); a_ = min(1, dt / 0.12) * fout; hh = int(h1 * (0.7 + 0.3 * min(1, grow))) // 2 * 2
+            im = liquid_glass(im, (cx - w_ // 2, cy - hh // 2, cx + w_ // 2, cy + hh // 2), hh // 2, a_, tuple(e.get("tint", [255, 255, 255])))
+            c = im.convert("RGBA"); x = cx + tw / 2; q = ease((dt - 0.18) / 0.45)
+            for p_ in parts:                                                                      # right -> left, uncovered from the right
+                sp = p_
+                if q < 1:
+                    al = np.asarray(p_.getchannel("A")).astype(np.float32); xs = np.arange(p_.width)[None, :]; edge = p_.width * (1 - q * 1.2)
+                    sp = p_.copy(); sp.putalpha(Image.fromarray((al * np.clip((xs - edge) / (0.2 * p_.width), 0, 1)).astype(np.uint8)))
+                put(c, sp, x - p_.width / 2, cy + (e.get("tdy", 0) if p_ is parts[-1] else 0), a_); x -= p_.width + 10
+            im = c.convert("RGB")
+        elif k == "pip":
+            st = STATE.setdefault(id(e), {})
+            if e.get("face"): st["face"] = e["face"]
+            else:                                                                                 # follow the head (it may rise / walk)
+                bb = pm_get().point(lambda v: 255 if v > 128 else 0); top = bb.getbbox()
+                hd = bb.crop((0, top[1], W, min(H, top[1] + 160))).getbbox() if top else None
+                if hd:
+                    new = [(hd[0] + hd[2]) / 2, top[1] + 190, 300]; old = st.get("face", new); st["face"] = [o + (n_ - o) * 0.35 for o, n_ in zip(old, new)]
+                st.setdefault("face", [W / 2, 700, 300])
+            fx, fy, fr = st["face"]; q = ease(dt / 0.5) * (1 - ease((dt - (dur - 0.35)) / 0.35) if dt > dur - 0.35 else 1)
+            wy, wh, r1 = e.get("wy", 640), e.get("wh", 1000), e.get("r", 190); col = tuple(e.get("col", [120, 200, 230]))
+            mf = media_frame(e, dt); ww = W - 90; z = max(ww / mf.width, wh / mf.height) * (1 + 0.05 * dt / dur)
+            mw = mf.resize((math.ceil(mf.width * z), math.ceil(mf.height * z)), Image.BILINEAR); l = (mw.width - ww) // 2; tp = int((mw.height - wh) * e.get("top", 0.0))
+            win = rounded(mw.crop((l, tp, l + ww, tp + wh)), 44); ImageDraw.Draw(win).rounded_rectangle((1, 1, ww - 2, wh - 2), 44, outline=(255, 255, 255, 190), width=4)
+            bgi = mf.resize((27, 48)).resize((W, H), Image.BICUBIC); bgi = Image.blend(bgi, Image.new("RGB", (W, H), tuple(e.get("bg", [8, 26, 36]))), 0.72); c = bgi.convert("RGBA")
+            put(c, win, W / 2, wy + wh / 2 + 500 * (1 - q), min(1, q * 1.5))
+            # the live shot: circle growing from the full frame down to r1 above the window
+            r_ = 1900 * (1 - q) + r1 * q; zz = (1 - q) + (r1 / fr) * q; ccx = fx * (1 - q) + W / 2 * q; ccy = fy * (1 - q) + (wy - r1 * 0.45) * q
+            import cv2                                                                            # mirrored border: never black when the head is near an edge
+            live = Image.fromarray(cv2.warpAffine(np.asarray(im), np.float32([[zz, 0, ccx - fx * zz], [0, zz, ccy - fy * zz]]), (W, H), flags=cv2.INTER_AREA if zz < 0.6 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT))
+            m = Image.new("L", (W * 2, H * 2), 0); ImageDraw.Draw(m).ellipse([2 * v for v in (ccx - r_, ccy - r_, ccx + r_, ccy + r_)], fill=255); m = m.resize((W, H), Image.LANCZOS)
+            li = live.convert("RGBA"); li.putalpha(m); c.alpha_composite(li)
+            if q > 0.5: ImageDraw.Draw(c).ellipse((ccx - r_, ccy - r_, ccx + r_, ccy + r_), outline=col + (255,), width=6)
+            im = c.convert("RGB")
         elif k == "frontpage":
             q = fin * fout; pg = cache(("fp", e.get("name"), e.get("head"), e.get("sub"), e.get("date")), lambda: front_page(e))
             ph = Image.blend(im, im.convert("L").convert("RGB"), 0.85 * q)

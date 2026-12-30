@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf8><style>@font-face{font-family:L;src:url(../../../../kit/fonts/Lalezar-Regular.ttf)}@font-face{font-family:T;src:url(../../../../kit/fonts/Tajawal-Black.ttf)}body{margin:0;background:#000}</style><canvas id=c width=1080 height=1920></canvas><script>
+// style 10 (80s synthwave / VHS) in Arabic, 9:16. Change BIG / SMALL / colours. renderAt(t) is a pure function of t.
+const BIG='عروض قوية',SMALL='الليلة بس',W=1080,H=1920,HZ=1130,x=c.getContext('2d');window.ready=Promise.all([document.fonts.load('200px L',BIG),document.fonts.load('80px T',SMALL)]);
+const cl=v=>Math.max(0,Math.min(1,v)),out=v=>1-(1-cl(v))**3,back=v=>{v=cl(v);return 1+2.4*(v-1)**3+1.4*(v-1)**2},R=i=>{const s=Math.sin(i*127.1)*43758.5;return s-Math.floor(s)};
+const lg=(y0,y1,...s)=>{const g=x.createLinearGradient(0,y0,0,y1);s.forEach(([o,k])=>g.addColorStop(o,k));return g};
+function renderAt(t){x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.shadowBlur=0;const hit=t-.95,sh=hit>0&&hit<.35?Math.sin(hit*90)*16*(1-hit/.35):0;x.translate(sh,sh*.6);
+x.fillStyle=lg(0,HZ,[0,'#090322'],[.6,'#3a0b5e'],[1,'#c2247f']);x.fillRect(-30,-30,W+60,HZ+40);
+for(let i=0;i<110;i++){x.globalAlpha=.25+.6*Math.abs(Math.sin(t*2+i));x.fillStyle='#fff';x.fillRect(R(i)*W,R(i+500)*820,3,3)}x.globalAlpha=1;
+const sy=HZ-190+(1-out(t/1.1))*420,r=330;x.save();x.beginPath();x.rect(-30,-30,W+60,HZ+30);x.clip();x.shadowColor='#ff5fa8';x.shadowBlur=90;x.fillStyle=lg(sy-r,sy+r,[0,'#ffe45e'],[.5,'#ff8a3c'],[1,'#ff2f92']);x.beginPath();x.arc(W/2,sy,r,0,7);x.fill();x.shadowBlur=0;
+for(let i=0;i<8;i++){const q=((i+t*.5)%8)/8;x.fillStyle='#7a1470';x.fillRect(W/2-r,sy-20+q*r*1.05,2*r,4+q*26)}x.restore();
+for(const[k,col,a]of[[0,'#2a0a55',150],[1,'#16052f',90]]){x.fillStyle=col;x.strokeStyle='#36e0ff';x.lineWidth=3;x.beginPath();x.moveTo(-40,HZ);for(let i=0;i<=16;i++){const d=Math.abs(i-8)/8;x.lineTo(-40+i*73,HZ-20-a*(.2+d)*(.5+R(i+k*40)))}x.lineTo(W+40,HZ);x.fill();x.globalAlpha=.7;x.stroke();x.globalAlpha=1}
+x.fillStyle=lg(HZ,H,[0,'#4a0d6b'],[.25,'#12032b'],[1,'#05010f']);x.fillRect(-30,HZ,W+60,H-HZ+40);x.strokeStyle='#ff3fc0';x.shadowColor='#ff3fc0';x.shadowBlur=16;
+for(let i=-14;i<=14;i++){x.lineWidth=3;x.beginPath();x.moveTo(W/2+i*42,HZ);x.lineTo(W/2+i*330,H+30);x.stroke()}
+for(let i=0;i<16;i++){const z=((i-(t*3.2)%1)+1)/16,y=HZ+(H-HZ)*.055/Math.max(.05,z);if(y<H+40){x.lineWidth=2+3*(1-z);x.beginPath();x.moveTo(-30,y);x.lineTo(W+30,y);x.stroke()}}x.shadowBlur=0;
+if(t>.75){const p=back((t-.75)/.35),s=1+(1-cl((t-.75)/.2))*1.4;x.save();x.translate(W/2,560);x.scale(s,s);x.globalAlpha=cl((t-.75)/.1);x.font='250px L';x.direction='rtl';x.textAlign='center';x.textBaseline='middle';const mw=x.measureText(BIG).width,k=Math.min(1,960/mw)*(.9+.1*p);x.scale(k,k);x.lineJoin='round';
+for(let i=14;i>0;i--){x.fillStyle=i%2?'#5a0f8a':'#7c17ac';x.fillText(BIG,i*1.1,i*1.5)}x.shadowColor='#ff2fa8';x.shadowBlur=50;x.lineWidth=16;x.strokeStyle='#fff';x.strokeText(BIG,0,0);x.shadowBlur=0;x.fillStyle=lg(-110,120,[0,'#e8fbff'],[.42,'#59c8ff'],[.5,'#1b2f9c'],[.54,'#ff7ad0'],[1,'#fff1c4']);x.fillText(BIG,0,0);
+const g=(t-1.35)/.7;if(g>0&&g<1){x.globalCompositeOperation='lighter';const X=mw/2-g*mw;x.save();x.beginPath();x.rect(X-26,-130,52,260);x.clip();x.fillStyle='rgba(255,255,255,.75)';x.fillText(BIG,0,0);x.restore()}x.restore()}
+if(t>1.5){const q=out((t-1.5)/.5);x.save();x.beginPath();x.rect(W/2+330-660*q,700,660*q,170);x.clip();x.font='104px T';x.direction='rtl';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=22;x.strokeStyle='#1a0440';x.strokeText(SMALL,W/2,785);x.shadowColor='#00e5ff';for(const b of[30,10]){x.shadowBlur=b;x.fillStyle='#d8fbff';x.fillText(SMALL,W/2,785)}x.restore()}
+x.setTransform(1,0,0,1,0,0);x.fillStyle='rgba(0,0,0,.16)';for(let y=0;y<H;y+=5)x.fillRect(0,y,W,2);const j=(t%1.7)/.12;if(j<1||(hit>0&&hit<.12)){for(let i=0;i<5;i++){const y=R(i+Math.floor(t*30))*H,h=20+R(i+9)*50;x.drawImage(c,0,y,W,h,(R(i+Math.floor(t*30)+7)-.5)*70,y,W,h)}}
+if(hit>0&&hit<.2){x.fillStyle=`rgba(255,255,255,${.6*(1-hit/.2)})`;x.fillRect(0,0,W,H)}}
+</script>
