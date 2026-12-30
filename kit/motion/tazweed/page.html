@@ -1,0 +1,134 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><style>
+@font-face{font-family:A;src:url(../../fonts/Alexandria.ttf);font-weight:100 900}
+*{margin:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;background:#000;font-family:A;position:relative}
+.l{position:absolute;inset:0;width:1080px;height:1920px}
+.t{position:absolute;left:0;width:1080px;text-align:center;font-weight:800;white-space:nowrap}
+#cap{top:1440px;font-size:76px;line-height:1.35;color:#fff;font-weight:800;-webkit-text-stroke:14px #170a6b;paint-order:stroke fill;text-shadow:0 10px 30px rgba(10,0,90,.55)}
+#cap b{color:#19f0a4;font-weight:900}#cap span{display:inline-block}
+#note{position:absolute;left:150px;top:330px;width:780px;height:172px;border-radius:44px;background:rgba(255,255,255,.96);box-shadow:0 24px 60px rgba(10,0,70,.5);display:flex;align-items:center;padding:0 30px;gap:26px}
+#note .i{width:112px;height:112px;border-radius:28px;background:#eef0ff;display:flex;align-items:center;justify-content:center}#note img{width:84px}
+#note h3{font-size:36px;font-weight:800;color:#0d06b8}#note p{font-size:33px;font-weight:600;color:#2a2650;margin-top:6px}
+.lab{position:absolute;font-weight:800;color:#fff;background:#6d28d9;border-radius:40px;padding:8px 30px 12px;font-size:42px;white-space:nowrap;box-shadow:0 10px 26px rgba(20,0,80,.4)}
+#off{position:absolute;inset:0}
+</style><body>
+<img id="bg" class="l"><div id="world" class="l"><svg class="l" viewBox="0 0 1080 1920" id="s"></svg></div>
+<svg class="l" viewBox="0 0 1080 1920" id="mid"></svg><img id="pr" class="l">
+<svg class="l" viewBox="0 0 1080 1920" id="top"></svg>
+<div id="note"><div class="i"><img src="../../brands/tazweed/mark.png"></div><div><h3>تزويد</h3><p>الغاز قرّب يخلص، اطلب التعبئة</p></div></div>
+<div id="cap" class="t"></div>
+<script>
+// ---- times (seconds): change these to his words in the real video ----
+const T=Object.assign({cyl:.15,suck:2.5,tank:3.0,world:4.4,flame:6.5,heat:7.7,low:9.6,note:10.5,truck:11.8,full:13.4,dig:15.0,off:19.0,num:21.0,end:24},window.TT||{});
+const CAPS=window.CC||[[.2,2.4,"يعني تقريبًا <b>18 أسطوانة</b>"],[3.0,4.5,"في <b>خزان واحد</b>"],[4.9,6.4,"وما هو بس <b>للطبخ</b>"],[7.3,9.3,"<b>للتدفئة</b> بعد"],[9.7,11.6,"<b>إشعار</b> قبل ما يخلص"],[11.9,14.7,"ويجونك <b>لين بيتك</b>"],[15.1,16.8,"خزانات <b>فوق الأرض</b>"],[16.8,18.8,"<b>وتحتها</b> بعد"],[19.6,21.0,"على <b>كل الخزانات</b>"]];
+const FR=window.FR||{n:0,dir:""};
+const c=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),p=(t,a,d)=>c((t-a)/d),eo=x=>1-Math.pow(1-x,3),eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,back=x=>1+2.3*Math.pow(x-1,3)+1.3*Math.pow(x-1,2),mix=(a,b,x)=>a+(b-a)*x;
+const spring=(t,f=2.2,d=5)=>t<=0?0:1-Math.exp(-d*t)*Math.cos(f*2*Math.PI*t);
+const $=i=>document.getElementById(i),rnd=i=>{const x=Math.sin(i*127.1+3.7)*43758.5453;return x-Math.floor(x)};
+const G=760,B="../../brands/tazweed/";
+// ---- cylinder (blue household bottle) ----
+const cyl=`<g id="CY"><rect x="-34" y="-62" width="68" height="112" rx="26" fill="url(#cy)"/><rect x="-34" y="-20" width="68" height="7" fill="#0b57a8" opacity=".55"/><rect x="-34" y="26" width="68" height="7" fill="#0b57a8" opacity=".55"/><path d="M-20-62v-18q0-8 8-8h24q8 0 8 8v18" fill="none" stroke="#e9edf6" stroke-width="7"/><rect x="-7" y="-78" width="14" height="18" rx="3" fill="#d6a43a"/><rect x="-26" y="48" width="52" height="8" rx="4" fill="#0a4a92"/><rect x="-24" y="-46" width="9" height="84" rx="5" fill="#fff" opacity=".35"/></g>`;
+const defs=`<defs>
+<linearGradient id="cy" x1="0" x2="1"><stop offset="0" stop-color="#6fc4f5"/><stop offset=".45" stop-color="#2f93e0"/><stop offset="1" stop-color="#0f5cae"/></linearGradient>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0654"/><stop offset=".55" stop-color="#3518a0"/><stop offset="1" stop-color="#8a3ad0"/></linearGradient>
+<linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3a86"/><stop offset=".35" stop-color="#3e2470"/><stop offset="1" stop-color="#1b0e48"/></linearGradient>
+<linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6e8"/><stop offset="1" stop-color="#e9d6cf"/></linearGradient>
+<linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1e6bff"/><stop offset=".55" stop-color="#37c8ff"/><stop offset="1" stop-color="#d8fbff"/></linearGradient>
+<radialGradient id="warm"><stop offset="0" stop-color="#ffb648" stop-opacity=".85"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#19f0a4" stop-opacity=".9"/><stop offset="1" stop-color="#19f0a4" stop-opacity="0"/></radialGradient>
+<linearGradient id="off" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5dffc4"/><stop offset="1" stop-color="#00c98a"/></linearGradient>
+<clipPath id="hc"><rect x="500" y="430" width="500" height="${G-430}"/></clipPath>${cyl}</defs>`;
+// ---- world ----
+let star="",snow="",stone="";
+for(let i=0;i<46;i++)star+=`<circle cx="${rnd(i)*1080}" cy="${rnd(i+90)*560}" r="${1.4+rnd(i+30)*2.4}" fill="#fff" opacity="${.35+rnd(i+7)*.6}"/>`;
+for(let i=0;i<70;i++)snow+=`<circle class="sn" r="${2.5+rnd(i+300)*4.5}" fill="#fff" opacity="${.55+rnd(i+200)*.4}"/>`;
+for(let i=0;i<60;i++)stone+=`<ellipse cx="${rnd(i+500)*1080}" cy="${G+60+rnd(i+600)*1080}" rx="${8+rnd(i+20)*22}" ry="${5+rnd(i+21)*11}" fill="${i%2?'#7a56ab':'#2c1760'}" opacity=".55"/>`;
+$("s").innerHTML=defs+`<rect width="1080" height="1920" fill="url(#sky)"/>${star}<g id="cam">
+<g id="moon"><circle cx="905" cy="300" r="120" fill="#fff" opacity=".08"/><circle cx="905" cy="300" r="48" fill="#fff3d6"/></g>
+<g id="hill"><path d="M-200 ${G}V610q90-60 170-24t160-70 190 46 210-90 180 60 190-50 200 70 180-40V${G}Z" fill="#2a1385"/><path d="M-200 ${G}V690q160-70 300-20t300-30 300 26 300-40 300 40V${G}Z" fill="#1d0c66"/></g>
+<g id="soilg"><rect x="-300" y="${G}" width="1680" height="1500" fill="url(#soil)"/>${stone}<path d="M-300 ${G+190}q200-34 400 0t400 0 400 0 400 0v16q-200 34-400 0t-400 0-400 0-400 0Z" fill="#8a62bd" opacity=".35"/><path d="M-300 ${G+470}q200 40 400 0t400 0 400 0 400 0v20q-200-34-400 0t-400 0-400 0-400 0Z" fill="#8a62bd" opacity=".25"/></g>
+<rect x="-300" y="${G-9}" width="1680" height="20" rx="8" fill="#19c98c"/><rect x="-300" y="${G-9}" width="1680" height="7" fill="#7dffd0"/>
+<g id="snow">${snow}</g><g id="house"><g id="hwall"><rect x="500" y="430" width="500" height="${G-430}" rx="6" fill="url(#wall)"/><rect x="482" y="404" width="536" height="34" rx="8" fill="#6d28d9"/><rect x="500" y="372" width="180" height="34" fill="#f4e4d6"/><rect x="488" y="358" width="204" height="18" rx="6" fill="#19c98c"/><rect x="742" y="438" width="12" height="${G-438}" fill="#c9aaa6"/></g>
+<g clip-path="url(#hc)"><rect x="500" y="${G-26}" width="500" height="26" fill="#a86f4e"/>
+<g id="kit"><ellipse id="kw" cx="620" cy="650" rx="190" ry="170" fill="url(#warm)"/><rect x="528" y="620" width="190" height="114" rx="8" fill="#8e97b8"/><rect x="548" y="656" width="150" height="66" rx="8" fill="#2a2f55"/><circle cx="560" cy="638" r="7" fill="#fff"/><circle cx="586" cy="638" r="7" fill="#fff"/><circle cx="612" cy="638" r="7" fill="#fff"/><rect x="520" y="612" width="206" height="12" rx="5" fill="#dfe4f5"/><g id="flame"></g><g id="pot"><rect x="574" y="530" width="98" height="58" rx="12" fill="#e5484d"/><rect x="564" y="522" width="118" height="12" rx="6" fill="#ff8589"/><circle cx="623" cy="516" r="8" fill="#fff"/><rect x="552" y="544" width="24" height="10" rx="5" fill="#a5262c"/><rect x="670" y="544" width="24" height="10" rx="5" fill="#a5262c"/></g><g id="steam" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"></g></g>
+<g id="liv"><ellipse id="hw" cx="880" cy="660" rx="180" ry="180" fill="url(#warm)"/><rect x="820" y="590" width="124" height="144" rx="16" fill="#4a4f7a"/><rect x="834" y="606" width="96" height="92" rx="8" fill="#241c4d"/><g id="bars"></g><rect x="842" y="708" width="80" height="10" rx="5" fill="#8f97c9"/><g id="waves" fill="none" stroke="#ff8a2a" stroke-width="8" stroke-linecap="round"></g></g></g></g>
+<path id="pipe0" fill="none" stroke="#1a0b56" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path id="pipe" fill="none" stroke="#19f0a4" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><g id="gas"></g>
+<g id="pit"><rect x="6" y="${G-10}" width="318" height="252" rx="20" fill="#120838"/><rect x="6" y="${G+206}" width="318" height="36" rx="12" fill="#9a94b8"/></g>
+<image id="tb" href="${B}u1750.png" width="350" height="266"/><image id="ta" href="${B}t450.png" width="190" height="378"/>
+<g id="gauge"><circle r="86" fill="#fff"/><circle r="86" fill="none" stroke="#6d28d9" stroke-width="10"/><path d="M-52 30A60 60 0 0 1 -52-30" fill="none" stroke="#ff4d5e" stroke-width="15"/><path d="M-52-30A60 60 0 0 1 20-56.6" fill="none" stroke="#ffc83d" stroke-width="15"/><path d="M20-56.6A60 60 0 0 1 52 30" fill="none" stroke="#19c98c" stroke-width="15"/><path id="ndl" d="M-6 8 0-52 6 8Z" fill="#1b0e6b"/><circle r="11" fill="#1b0e6b"/><text id="gp" y="58" text-anchor="middle" font-size="30" font-weight="900" fill="#1b0e6b" direction="ltr"></text></g>
+<path id="hose0" fill="none" stroke="#120838" stroke-width="18" stroke-linecap="round"/><path id="hose" fill="none" stroke="#ffc83d" stroke-width="9" stroke-linecap="round"/>
+<g id="truck"><ellipse cx="0" cy="8" rx="210" ry="14" fill="#0b0340" opacity=".5"/><rect x="-190" y="-30" width="370" height="20" rx="6" fill="#1b1550"/><rect x="-196" y="-138" width="262" height="112" rx="52" fill="#fff"/><rect x="-196" y="-88" width="262" height="24" fill="#6d28d9"/><path d="M-196-64h262q-6 38-46 38h-170q-40 0-46-38Z" fill="#dfe0f2"/><image href="${B}logo.png" x="-130" y="-132" width="112" height="45"/><path d="M80-28v-84q0-12 12-12h50q10 0 15 9l25 45v42Z" fill="#0d06b8"/><path d="M98-108h38q6 0 9 5l19 35H98Z" fill="#bfe9ff"/><g id="w1" transform="translate(-136 -8)"><circle r="30" fill="#17123f"/><circle r="14" fill="#cfd3ea"/><rect x="-3" y="-13" width="6" height="26" fill="#6b70a0"/></g><g id="w2" transform="translate(-66 -8)"><circle r="30" fill="#17123f"/><circle r="14" fill="#cfd3ea"/><rect x="-3" y="-13" width="6" height="26" fill="#6b70a0"/></g><g id="w3" transform="translate(130 -8)"><circle r="30" fill="#17123f"/><circle r="14" fill="#cfd3ea"/><rect x="-3" y="-13" width="6" height="26" fill="#6b70a0"/></g></g>
+</g>`;
+$("mid").innerHTML=`<g id="cyls"></g><g id="burst"></g><image id="hero" href="${B}t450.png"/><g id="cnt"><text id="cn" x="540" y="440" text-anchor="middle" font-size="150" font-weight="900" fill="#5a1fc7" stroke="#fff" stroke-width="16" paint-order="stroke" stroke-linejoin="round" direction="ltr"></text></g><g id="size"><rect x="-170" y="-56" width="340" height="104" rx="52" fill="#6d28d9"/><text y="16" text-anchor="middle" font-size="60" font-weight="800" fill="#fff">450 لتر</text></g>
+<g id="offg"><circle id="ray" cx="540" cy="640" r="520" fill="url(#glow)"/><image id="o1" href="${B}t1000v.png" height="330"/><image id="o2" href="${B}t1000.png" height="250"/><image id="o3" href="${B}u1000.png" height="330"/><text id="op" x="540" y="690" text-anchor="middle" font-size="330" font-weight="900" fill="url(#off)" stroke="#10045e" stroke-width="26" paint-order="stroke" stroke-linejoin="round" direction="ltr"></text><text id="ot" x="540" y="385" text-anchor="middle" font-size="92" font-weight="900" fill="#fff" stroke="#10045e" stroke-width="16" paint-order="stroke" stroke-linejoin="round">خصم</text></g>`;
+$("top").innerHTML=`<g id="endg"><rect x="140" y="1420" width="800" height="316" rx="48" fill="#fff"/><image href="${B}logo.png" x="345" y="1438" width="390" height="156"/><rect x="190" y="1628" width="700" height="82" rx="41" fill="#19c98c"/><text x="540" y="1688" text-anchor="middle" font-size="56" font-weight="900" fill="#0a0654" direction="ltr" id="num"></text></g>`;
+const set=(i,a)=>{const e=$(i);for(const k in a)e.setAttribute(k,a[k])},tr=(i,x,y,s=1,r=0,sy)=>set(i,{transform:`translate(${x} ${y}) rotate(${r}) scale(${s} ${sy??s})`}),op=(i,o)=>$(i).style.opacity=c(o);
+const flame=(x,y,h,t,k)=>{const w=h*.34,d=Math.sin(t*17+k)*w*.25,H=h*(1+.13*Math.sin(t*23+k*2));return`<path d="M${x-w} ${y}Q${x-w*1.15} ${y-H*.45} ${x+d} ${y-H}Q${x+w*1.15} ${y-H*.45} ${x+w} ${y}Q${x} ${y+h*.12} ${x-w} ${y}Z" fill="url(#fl)"/>`};
+let last=-1;
+window.renderAt=async t=>{
+ if(FR.n){const f=FR.map?FR.map(t):Math.floor(t*30)%FR.n;if(f!==last){last=f;const q=String(f).padStart(4,"0");$("bg").src=FR.dir+"b"+q+".jpg";$("pr").src=FR.dir+"p"+q+".webp";await Promise.all([$("bg").decode(),$("pr").decode()])}}
+ // person breathes with the camera: push-in on the big moments
+ // 1) cylinders pile → tank
+ const cols=6;let h="";const su=eio(p(t,T.suck,.5));
+ let n=0;for(let i=0;i<18;i++){const r=Math.floor(i/cols),k=i%cols,x0=250+k*116,y0=940-r*155,a=T.cyl+i*.075+r*.12,q=p(t,a,.42);if(q<=0)continue;n++;
+  const fall=q<.62?mix(-320,0,Math.pow(q/.62,2)):-34*Math.sin((q-.62)/.38*Math.PI)*(1-(q-.62)/.38),tilt=(rnd(i)-.5)*26*(1-q);
+  const s2=su,del=c((s2*1.35-rnd(i+4)*.35)),ang=del*3.2+rnd(i)*.5,x=mix(x0,540,del)+Math.sin(ang)*150*del*(1-del)*4*.5,y=mix(y0+fall,700,del),sc=mix(1.18,.12,del*del);
+  if(del<1)h+=`<use href="#CY" transform="translate(${x} ${y}) rotate(${tilt+del*300*(i%2?1:-1)}) scale(${sc})"/>`}
+ $("cyls").innerHTML=h;
+ const cs=1+.12*Math.max(0,1-((t-T.cyl)%.075)/.075)*(n<18?1:0);$("cn").textContent=n||"";op("cnt",t<T.suck?1:1-su*1.6);set("cnt",{transform:`translate(${540*(1-cs)} ${400*(1-cs)}) scale(${cs})`});
+ // hero tank
+ const tt=t-T.tank,wq=eio(p(t,T.world,.75));
+ const sp=tt>0?spring(tt,2.4,6):0,H0=620*sp*(1+0*.1),sq=tt>0?1+.16*Math.exp(-7*tt)*Math.cos(15*tt):1;
+ const hh=mix(H0,300,wq),hw=hh*617/1226*sq,hx=mix(540,405,wq),hy=mix(980,G-2,wq);
+ set("hero",{x:hx-hw/2,y:hy-hh/sq,width:hw,height:hh/sq,preserveAspectRatio:"none"});op("hero",tt>0&&t<T.world+.76?1:0);
+ let bu="";if(tt>-.05&&tt<.7){const q=p(t,T.tank-.05,.7),e=eo(q);bu=`<circle cx="540" cy="700" r="${80+e*470}" fill="none" stroke="#19f0a4" stroke-width="${46*(1-q)}"/><circle cx="540" cy="700" r="${60+e*330}" fill="none" stroke="#6d28d9" stroke-width="${30*(1-q)}"/>`;for(let i=0;i<16;i++){const a=i/16*6.283,r1=150+e*330,r2=r1+90*(1-q);bu+=`<line x1="${540+Math.cos(a)*r1}" y1="${700+Math.sin(a)*r1}" x2="${540+Math.cos(a)*r2}" y2="${700+Math.sin(a)*r2}" stroke="${i%2?'#6d28d9':'#19c98c'}" stroke-width="13" stroke-linecap="round" opacity="${1-q}"/>`}}
+ $("burst").innerHTML=bu;const szs=spring(t-T.tank-.35,2,6)*(1-wq);tr("size",540,395-20*wq,Math.max(.001,szs));op("size",szs>0.02?1:0);
+ // 2) the wall behind him opens into the drawn world (iris from the tank)
+ const R=eio(p(t,T.world,.8)),out=eio(p(t,T.off,.6));$("world").style.clipPath=`circle(${R*1500}px at 540px 760px)`;$("world").style.visibility=R>0?"visible":"hidden";
+ const dg=eio(p(t,T.dig,.9))*(1-out);
+ const cz=1+.035*Math.sin(t*.7)+.07*(1-p(t,T.world,1.6))-.09*eio(p(t,T.low-.3,.9))*(1-eio(p(t,T.dig,.9)));
+ set("cam",{transform:`translate(${540-540*cz*1.12+dg*72} ${880-G*cz*1.12-dg*215+out*1900}) scale(${cz*1.12})`});
+ set("hill",{transform:`translate(${-10*(t-T.world)} 0)`});set("moon",{transform:`translate(${-3*(t-T.world)} 0)`});
+ document.querySelectorAll(".sn").forEach((e,i)=>{const v=90+rnd(i+300)*120;e.setAttribute("cx",(rnd(i+800)*1180+Math.sin(t*1.3+i)*26-50));e.setAttribute("cy",((rnd(i+900)*820+t*v)%(G-10+60))-60)});
+ // house rises, bounces
+ const hr=spring(t-T.world-.35,1.5,5.5);set("house",{transform:`translate(0 ${(1-hr)*430})`});$("house").style.clipPath="none";
+ $("soilg").style.opacity=1;
+ // pipe draws from the tank through the ground into both rooms
+ const P="M470 "+(G-60)+"V"+(G+34)+"H623V"+(G-140),P2="M623 "+(G+34)+"H880V"+(G-62);const L1=60+34+153+174+0,q1=eio(p(t,T.world+1.15,.8)),q2=eio(p(t,T.heat-.8,.7));
+ const len=421,len2=353;for(const[i,w]of[["pipe0",1],["pipe",1]]){$(i).setAttribute("d",P+P2);}
+ const D=`M452 ${G-70}V${G+34}H623V${G-136}`,D2=`M623 ${G+34}H880V${G-30}`;$("pipe0").setAttribute("d",q1>0?D+(q2>0?D2:""):"");$("pipe").setAttribute("d",q1>0?D+(q2>0?D2:""):"");
+ const l1=70+34+171+170,l2=257+64;const cut=q2>0?`${l1} 0 ${l2*q2} 9999`:`${l1*q1} 9999`;for(const i of["pipe0","pipe"]){$(i).removeAttribute("stroke-dasharray");$(i).style.strokeDasharray=q2>0?"none":cut;}
+ if(q2>0&&q2<1){$("pipe").setAttribute("d",D+`M623 ${G+34}H${Math.min(880,623+l2*q2)}`+(l2*q2>257?`V${G+34-(l2*q2-257)}`:""));$("pipe0").setAttribute("d",$("pipe").getAttribute("d"))}
+ let gs="";if(q1>=1&&t>T.flame-.3){for(let i=0;i<7;i++){let u=((t*260+i*64)%l1),x,y;if(u<104){x=452;y=G-70+u}else if(u<275){x=452+u-104;y=G+34}else{x=623;y=G+34-(u-275)}gs+=`<circle cx="${x}" cy="${y}" r="5" fill="#fff"/>`}if(q2>=1)for(let i=0;i<5;i++){let u=((t*260+i*64)%l2),x=u<257?623+u:880,y=u<257?G+34:G+34-(u-257);gs+=`<circle cx="${x}" cy="${y}" r="5" fill="#fff"/>`}}$("gas").innerHTML=gs;
+ // flame + pot + steam ; heater
+ const f=back(p(t,T.flame,.35));let fs="";if(f>0)for(let i=0;i<5;i++)fs+=flame(583+i*20,614,30*f,t,i*1.7);$("flame").innerHTML=fs;op("kw",p(t,T.flame,.4)*(.8+.12*Math.sin(t*9)));
+ set("pot",{transform:`translate(0 ${t>T.flame+.3?Math.sin(t*26)*1.4-1:0})`});let st="";if(t>T.flame+.5)for(let i=0;i<3;i++){const u=(t*.7+i*.33)%1,x=596+i*26,y=504-u*60;st+=`<path d="M${x} ${y}q${12*Math.sin(t*3+i)}-14 0-28t0-24" opacity="${Math.sin(u*Math.PI)*.85}"/>`}$("steam").innerHTML=st;
+ const he=p(t,T.heat,.6);let ba="";for(let i=0;i<4;i++)ba+=`<rect x="844" y="${616+i*20}" width="76" height="11" rx="5" fill="rgb(${mix(70,255,he)},${mix(60,120+50*Math.sin(t*6+i),he)},${mix(110,40,he)})"/>`;$("bars").innerHTML=ba;op("hw",he*(.85+.12*Math.sin(t*5)));
+ let wv="";if(he>.5)for(let i=0;i<3;i++){const u=(t*.6+i*.33)%1;wv+=`<path d="M${846+i*36} ${578-u*70}q14-14 0-28t0-28" opacity="${Math.sin(u*Math.PI)}"/>`}$("waves").innerHTML=wv;
+ // tank in the world, and its underground sister
+ op("ta",t>=T.world+.75?1:0);const inW=1-out;
+ set("ta",{x:405-75.5,y:G-302,width:151,height:300,preserveAspectRatio:"none"});
+ const dq=p(t,T.dig+1.5,.7),dy=dq<.75?mix(-560,0,Math.pow(dq/.75,2)):-16*Math.sin((dq-.75)/.25*Math.PI),pit=eo(p(t,T.dig+.7,.6));
+ set("pit",{transform:`translate(0 ${G*(1-pit)}) scale(1 ${pit})`});op("pit",pit>0?1:0);set("tb",{x:22,y:G-10+dy,width:288,height:219});op("tb",t>T.dig+1.5?1:0);
+ // gauge
+ const gq=spring(t-T.low,2,6)*(1-eio(p(t,T.dig-.4,.35)));tr("gauge",205,498,Math.max(.001,gq));op("gauge",gq>.02?1:0);
+ const lv=t<T.truck+1.3?mix(80,15,eio(p(t,T.low+.35,1.1))):mix(15,80,eio(p(t,T.truck+1.3,1.2)));set("ndl",{transform:`rotate(${mix(-118,118,lv/100)})`});$("gp").textContent=Math.round(lv)+"%";
+ // truck + hose
+ const tq=eo(p(t,T.truck,1.0)),go=Math.pow(p(t,T.dig-.35,.7),2),tx=mix(-420,196,tq)-go*760;tr("truck",tx,G-12+Math.sin(t*30)*(tq<1||go>0?1.5:.4),.84);op("truck",t>T.truck&&go<1?1:0);
+ for(const i of["w1","w2","w3"]){const x=i=="w1"?-136:i=="w2"?-66:130;set(i,{transform:`translate(${x} -8) rotate(${tx*1.9})`})}
+ const ho=eio(p(t,T.truck+.95,.35))*(1-eio(p(t,T.dig-.55,.25)));const hd=`M210 ${G-118}Q300 ${G-250} ${mix(210,392,ho)} ${mix(G-118,G-285,ho)}`;$("hose").setAttribute("d",ho>0.02?hd:"");$("hose0").setAttribute("d",ho>0.02?hd:"");
+ // notification
+ const ns=spring(t-T.note,1.7,6),no=eio(p(t,T.truck+.1,.35));$("note").style.transform=`translateY(${mix(-560,0,ns)-no*560}px) rotate(${t-T.note>.25&&t-T.note<.8?Math.sin(t*55)*1.1:0}deg)`;$("note").style.opacity=ns>0?1:0;
+ // offer
+ const oq=t-T.off;op("offg",oq>.1?1:0);if(oq>0){
+  const S=spring(oq-.25,2,6);set("op",{transform:`translate(${540*(1-S)} ${600*(1-S)}) scale(${Math.max(.001,S)})`});$("op").textContent=Math.round(9*eo(p(t,T.off+.25,.5)))+"%";
+  const S2=spring(oq-.1,2,6);set("ot",{transform:`translate(${540*(1-S2)} ${370*(1-S2)}) scale(${Math.max(.001,S2)})`});set("ray",{r:420+30*Math.sin(t*3)});
+  const ar=[["o1",70,.35,190,330],["o2",330,.5,459,250],["o3",850,.65,159,330]];for(const[i,x,d,w,hh]of ar){const u=spring(oq-d,1.8,6);set(i,{x:i=="o1"?60:i=="o3"?850:310,y:mix(1500,i=="o2"?760:690,u)})}}
+ const eq=spring(t-T.num,1.8,6);set("endg",{transform:`translate(0 ${(1-eq)*700})`});op("endg",eq>0?1:0);$("num").textContent="920009911".slice(0,Math.floor(p(t,T.num+.3,.7)*9.01));
+ // night falls on the camera world when the offer comes: the drawn sky stays, house + ground sink
+ 
+ $("pr").style.filter=R>.3?`brightness(${mix(1,.93,R)}) contrast(1.04) saturate(1.05)`:"";
+ // captions: one place, one size, whole line
+ const k=CAPS.find(x=>t>=x[0]&&t<x[1]);const e=$("cap");if(k){if(e.dataset.k!==k[2]){e.innerHTML=`<span>${k[2]}</span>`;e.dataset.k=k[2]}const a=eo(p(t,k[0],.22)),z=p(t,k[1]-.14,.14);e.style.opacity=a*(1-z);e.style.transform=`translateY(${(1-a)*34-z*20}px) scale(${mix(.94,1,a)})`}else e.style.opacity=0;
+};
+window.ready=Promise.all([...document.querySelectorAll("image")].map(i=>new Promise(r=>{const m=new Image;m.onload=m.onerror=r;m.src=i.getAttribute("href")})));
+</script>
