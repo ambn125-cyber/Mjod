@@ -2,14 +2,15 @@ import json,os,subprocess
 W="/home/user/Mjod/work_tz/";A=json.load(open(W+"A.json"));C=json.load(open(W+"C.json"));MD=0.0
 OA=A[-1][2];OC=OA+MD
 HEAD={"1955":(384,567),"1958":(535,671),"1959":(425,607),"1960":(538,629),"1961":(462,620),"1962":(411,596),"1963":(427,600),"1964":(489,580),"1965":(353,584),"1982":(815,555),"1983":(756,542),"1985":(745,567),"1988":(767,633),"1989":(750,527),"1990":(835,589),"1993":(695,627),"1997":(855,547)}
+CUT=json.load(open(W+'cuts.json'))   # true first frame of every take in pfA / pfC (found by frame difference)
 seg=[]
 for L,o,d in((A,0,"pfA"),(C,OC,"pfC")):
-    for c,a,b in L:
+    for i,(c,a,b) in enumerate(L):
         y,x=HEAD[c];s=1.1 if d=="pfA" else 1.06;dx=max(-1080*(s-1),min(0,540-x*s));dy=max(1920-1920*s,815-y*s)
-        seg.append(dict(c=c,t0=round(a+o,3),t1=round(b+o,3),dir=f"file://{W}{d}/",f0=round(a*30),f1=round(b*30),s=s,dx=round(dx),dy=round(dy)))
+        seg.append(dict(c=c,t0=round(a+o,3),t1=round(b+o,3),dir=f"file://{W}{d}/",f0=CUT[d[2]][i],f1=CUT[d[2]][i+1],s=s,dx=round(dx),dy=round(dy)))
 c=lambda x:round(OC+x,3)
 T=dict(cold=1.95,coldEnd=2.75,open=4.42,trips=5.85,swap=7.3,year=8.15,once=9.6,gauge=10.45,note=12.95,app=14.85,tap=15.75,come=16.3,fill=17.0,
- site=c(1.05),land=c(3.25),code=c(3.9),std=c(4.5),build=c(5.75),sixty=c(7.55),kingdom=c(8.45),supply=c(11.15),install=c(11.65),fill2=c(12.62),net=c(13.15),off=c(15.2),nine=c(16.22),every=c(17.0),end=c(18.5),num=c(18.95),say=c(21.4))
+ site=c(1.05),land=c(3.25),code=c(3.9),std=c(4.5),build=c(5.75),sixty=c(7.55),kingdom=c(8.45),slots=c(10.2),supply=c(11.15),install=c(11.65),fill2=c(12.62),net=c(13.15),off=c(15.2),nine=c(16.22),every=c(17.0),end=c(18.5),num=c(18.95),say=c(21.4))
 T["PL"]=f"file://{W}run/"
 T["OPEN"]=[[T["open"],c(-.15)],[c(.75),999]]
 T["ST"]=[["tank",T["open"],0],["trips",T["trips"]-.1,0],["year",T["year"]-.05,0],["level",T["gauge"]-.05,0],["site",c(.7),1],["code",T["code"]-.1,0],["map",c(6.85),0],["all",c(10.15),0],["net",T["net"]-.05,0],["offer",T["off"]-.05,0],["end",T["end"]-.05,0]]
