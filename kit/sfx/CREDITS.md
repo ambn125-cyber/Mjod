@@ -13,3 +13,9 @@ arabic_lazy_camel 701, kids_playground_fun 91, kids_swings_and_slides 1057.
 ov_sizzle.mp3 ← «Frying Pan Sizzle» by BenjaminNelan, freesound 353124 (found on Openverse), CC0; trimmed + softened.
 mk_fire_soft.mp3 ← mk_fire.mp3 with the single sharp cracks tamed (the raw file has a +45 dB spike).
 - Smoke clips `kit/smoke/*.mp4` (vanish effect): Mixkit stock videos 45298, 50945, 1966, 1967 — Mixkit Stock Video Free License
+
+- ov_metal_clank.mp3 — "Metallic Clank 1.wav", HenKonen, CC0, freesound.org/people/HenKonen/sounds/682148 (via Openverse)
+- ov_metal_ring.mp3 — "R16-31-Metal Clank and Ring.wav", craigsmith, CC0, freesound.org/people/craigsmith/sounds/486284
+- ov_thud.mp3 — "thud bassy bump2.aiff", kyles, CC0, freesound.org/people/kyles/sounds/51816
+- ov_ice.mp3 — "Ice Crack 5.wav", ecfike, CC0, https://freesound.org/people/ecfike/sounds/177217
+- ui_notification / ui_snap / ui_lock / ui_bonus / ui_press.mp3 — uisfx (organic set), CC0
