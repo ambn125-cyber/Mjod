@@ -49,6 +49,8 @@ captioned and edited. Everything below was learned over many deliveries — foll
 
 - **An ad first, not a skit** (user Dec 2026 on the Rahati idea: «هذا ماصار اعلان», «مهارت الاخراج خربت تفكيرك»): default = his usual direct ad — offer + price in the first line, cover everything the shop wants shown (big shop = full tour by section), length + location at the end; creativity goes only into the opening line and one edit move. No acted stories unless he asks. If he films today give ONE ready script.
 
+- **Skill `ad-ideas`** (user Dec 2026 «ابي تدخل تيك توك وتبحث عن افكار من اعلانات المعلنين»): before a script, search TikTok for ads of the same business in KSA, rank by saves + shares with `kit/tools/tiktok_look.py`, watch the strongest, write ONE script in his own words. Study only — never copy lines or footage, delete the downloads.
+
 - **Plan before filming — skill `video-idea`** (user «فكرة المقطع ومنتاجه مافي مهاره نربطها», Dec 2026): when he names a client/offer before shooting → read the log, 3 concepts, hooks, script, **shot list + what each effect needs from the camera**, edit plan. Built on `viral-hooks` (rediumvex, MIT, 100 hook formulas) and the ideation, hook and review references of `creative-director` (Vitali2011, MIT; its AI-video, song and Blender parts were left out on purpose). Hooks must be true: no invented experience, numbers or fake urgency.
 
 ## Delivery checklist
