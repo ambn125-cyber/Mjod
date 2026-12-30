@@ -4,7 +4,7 @@ python3 -I kit/motion/tazweed/sfx.py work_tz/run/cfg.js > sfx_cfg.json   then SF
 import json, sys
 s = open(sys.argv[1], encoding="utf8").read(); T = json.JSONDecoder().raw_decode(s[s.index("window.TT=") + 10:])[0]; ST = {n: t for n, t, _ in T["ST"]}; K = "kit/sfx/"; r = lambda l: [round(x, 3) for x in l]
 C = {
- "cylinder": dict(file="kit/brands/tazweed/sfx/cylinder.wav", peak=0, len=1.0, db=-24, at=[0]),            # his own cylinder, from his own clip
+ "cylinder": dict(file="kit/brands/tazweed/sfx/cylinder_clean.wav", peak=.05, len=.6, db=-23, at=[.17]),   # one clean metal ring on the first shake, before he speaks (his own phone recording was muffled)
  "knob": dict(file="kit/brands/tazweed/sfx/knob.wav", peak=.13, len=.4, db=-28, at=[1.36]),
  "whip": dict(file=K + "mk_whoosh.mp3", start=.75, peak=1.16, len=.8, db=-30, at=r([1.0, 2.0, T["open"] + .35, T["OPEN"][1][0] + .3])),
  "wind": dict(file=K + "mk_wind.mp3", db=-27, beds=[[1.85, 3.0]], fade=[.15, .4]),
