@@ -7,7 +7,7 @@ cfg {"tags":[{"t0","t1" (the shot), "ref": frame time where x,y was read, "x","y
      "price":"699","tp" flip time, "unit":"ريال", "sale":true (red price), "scale":1, "string":78,
      "drop":true falls in from above on a long string (rain of tags: several with tn 0.06 s apart, one shared tp),
      "rows":[["نفر","79",t],["نفرين","89",t]] = back with one line per size, each written when he says it}],
-     "whip":[t,..] sideways blur on these shot cuts (section changes)}"""
+     "keep":[440,1600] vertical limits for the cards, "whip":[t,..] sideways blur on these shot cuts (section changes)}"""
 import json, math, os, subprocess, sys
 import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -129,6 +129,7 @@ def draw(fr, e, i, t):
     sp = np.asarray(sp).astype(np.float32); c, s = math.cos(th), math.sin(th)          # local axes: down the string = (−s·, c)
     ox, oy = (CW / 2 + PAD) * S, (44 + PAD) * S; k = sc / S
     ex, ey = x - s * st, y + c * st; hw = CW / 2 * sc + 26; ex = min(max(ex, hw), 962 - hw)          # eyelet; the string leans rather than let the card leave the frame
+    if CFG.get('keep') and not e.get('drop'): ey = min(max(ey, CFG['keep'][0] + 44 * sc), CFG['keep'][1] - 330 * sc)          # keep [top, bottom]: never under a pinned badge or the caption bar
     M = np.array([[c * k * sx, -s * k, 0], [s * k * sx, c * k, 0]]); M[:, 2] = np.array([ex, ey]) - M[:, :2] @ np.array([ox, oy])
     R = int(620 * sc) + 60; X0, Y0 = int(ex) - R // 2, int(ey) - int(130 * sc) - 40; M[:, 2] -= (X0, Y0)          # only the window round the card is composited
     pre = sp.copy(); a = pre[..., 3:] / 255; pre[..., :3] *= a; L = cv2.warpAffine(pre, M, (R, R), flags=cv2.INTER_AREA); al = L[..., 3:]; L[..., :3] = np.where(al > 0.5, L[..., :3] / np.maximum(al, 0.5) * 255, 0)

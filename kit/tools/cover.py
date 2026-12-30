@@ -10,6 +10,8 @@ cfg = {
   "pill": [240,190,60], "pill_fg": [30,20,0],
   "logo": "kit/brands/x/logo_card.png", "logo_w": 260,   # optional, top-centre
   "y": 1180,                      # title centre; keep inside the 3:4 grid crop (y 240-1680) — the face is avoided automatically
+  "fix": true,                    # keep "y" as given (you checked that the title clears the head)
+  "size": 230,                    # title size
   "grade": true                   # slight contrast/saturation lift + dark bottom gradient for legibility
 }
 Writes out.png (1080x1920) and out_grid.png (the 3:4 crop TikTok shows in the profile grid) to check.
@@ -84,7 +86,7 @@ top = fitted(C["top"], "Tajawal-Black.ttf", 96) if C.get("top") else None
 sub = fitted(C["sub"], "Tajawal-ExtraBold.ttf", 70, 860) if C.get("sub") else None
 block = big.height + (top.height - 50 if top else 0) + (sub.height + 20 if sub else 0)
 y = C.get("y", 1180)
-for fx, fy, fw, fh in fs:   # move the block off the face (head + ghutra band)
+for fx, fy, fw, fh in ([] if C.get("fix") else fs):   # move the block off the face (head + ghutra band)
     a, b = fy - 0.6 * fh, fy + 1.3 * fh
     if y - block / 2 < b and a < y + block / 2:
         y = b + block / 2 + 20 if b + block < 1680 else a - block / 2 - 20
