@@ -104,7 +104,8 @@ if __name__ == '__main__':
             o = retouch(f, r, q.amt); x, y, w, h = r[:4]; b = np.s_[int(max(0, y - h * .5)):int(y + h * 1.4), int(max(0, x - w * .45)):int(x + w * 1.45)]
             cv2.imwrite(f'{q.out}_{t:g}.png', cv2.resize(np.hstack([f[b], o[b]]), None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC))
         sys.exit()
-    rs, fps, W, H, i0 = detect_all(q.src, q.a, q.b)
+    rs, fps, W, H, j0 = detect_all(q.src, max(0, q.a - .3), q.b + .3 if q.b else 0)   # margin: parts rendered side by side join without a jump
+    i0 = round(q.a * fps); rs = rs[i0 - j0:(round(q.b * fps) - j0) if q.b else None]
     p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(fps), '-i', '-', '-ss', f'{i0 / fps:.5f}', '-i', q.src,
         '-map', '0:v', '-map', '1:a?', '-shortest', '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+bicubic', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
         '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', q.out], stdin=subprocess.PIPE)
