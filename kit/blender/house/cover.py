@@ -1,0 +1,10 @@
+exec(open('comp.py').read().split("if __name__")[0].replace("len(sys.argv)>2","False"))
+c=cv2.VideoCapture('c/2149.mp4'); c.set(0,3350); ok,f=c.read(); f=f[...,::-1].astype(np.float32)
+z=1.75; M=np.float32([[z,0,540-320*z],[0,z,1040-900*z]]); f=cv2.warpAffine(f,M,(W,H),flags=cv2.INTER_LANCZOS4,borderMode=cv2.BORDER_REPLICATE).clip(0,255); f=f+(f-cv2.GaussianBlur(f,(0,0),2))*.4; l=f.mean(2,keepdims=True); f=((l+(f-l)*1.12)*1.06).clip(0,255)
+f[1560:]=FO[100:100+H-1560]
+for x,o,k in EDG: put(f,BF[k],x,1555+o)
+random.seed(2)
+for i in range(22): put(f,BC_[random.choice([1,2,3,4,5])],random.choice([random.uniform(0,260),random.uniform(820,1080)]),random.uniform(650,1500),1.2)
+put(f,pimg('100','ريال بس!',260),540,445); put(f,capimg('الكنب والسجادة والستارة!',100,0,960),540,705)
+put(f,lgc(430),540,1530)
+o=f.clip(0,255).astype(np.uint8)[...,::-1]; cv2.imwrite('cover.png',o); p=cv2.resize(o,(540,960),interpolation=cv2.INTER_AREA); cv2.imwrite('pv/cover.png',np.hstack([p,np.vstack([p[120:840],np.zeros((240,540,3),np.uint8)])]))
