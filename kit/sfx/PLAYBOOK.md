@@ -79,3 +79,4 @@ Rules seen across the reels:
 - 48.8 s (−24) the background vanishes on «إزالة الخلفية» → `bg_remove.mp3`.
 - Second reel: 6.2 s (−24) the big «2 ساعتين» number + clock land → `hero_number.mp3`; 16.7 s (−27) window in; between them nothing.
 - 66 / 53.7 s = TikTok's own outro.
+- **Cleaning ads (Rahhala, ours, Jan 2027):** foam fills the screen = rising water spray + bubbles, squeegee = broom/wipe swish with a hint of rubber squeak exactly on the wipe, steam hiss on «بالبخار», short aerosol on «رش حشرات», one soft bubble per cleaned item, soft thud per room that drops in. About 12–20 dB under the voice, quieter in the silent end card. Ready files + times: `kit/brands/rahhala/sfx/`.
