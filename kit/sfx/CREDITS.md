@@ -20,3 +20,4 @@ mk_fire_soft.mp3 ← mk_fire.mp3 with the single sharp cracks tamed (the raw fil
 - ov_ice.mp3 — "Ice Crack 5.wav", ecfike, CC0, https://freesound.org/people/ecfike/sounds/177217
 - ui_notification / ui_snap / ui_lock / ui_bonus / ui_press.mp3 — uisfx (organic set), CC0
 - kit/brands/rahhala/sfx/ (foam_up, foam_price, squeegee, spray, bubble): cut from Mixkit free-licence effects 3215, 1317, 2925, 3087, 1013, 1890; steam.wav — "Steam/hiss", wubitog, CC0, freesound 234782 (via Openverse)
+- kit/brands/meshal/wash/sfx/ (jet_tap, jet_spray, jet_low, splash): Mixkit free-licence effects 1875, 3215, 2513, 1311

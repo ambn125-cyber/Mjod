@@ -2,10 +2,11 @@
 import os,sys,math,random,subprocess,numpy as np,cv2
 from PIL import Image,ImageDraw,ImageFont
 cv2.setNumThreads(1); W,H,FPS=1080,1920,30; K='../kit/fonts/'
-SMALL=os.environ.get('SMALL','12'); ST=os.environ.get('ST','محطة مطلق الغامدي')
+SMALL=os.environ.get('SMALL','13'); ST=os.environ.get('ST','محطة مطر الغامدي')
 cl=lambda x,a=0.,b=1.:max(a,min(b,x)); ss=lambda x:(lambda t:t*t*(3-2*t))(cl(x)); vs=lambda x:(lambda t:t*t*(3-2*t))(np.clip(x,0,1))
 # clip, source in, source out
-SEG=[('2272',0,2.1),('2274',0,2.72),('2277',1.95,2.9),('2279',0,2.9),('2281',.12,2.5),('2283',.12,3.55),('2284',0,1.6),('2275',4.3,5.3),('2285',0,3.05),('2291',0,4.5),('copy',.2,3.3),('photo',0,2.9)]
+SEG=[('2272',.1,2.06),('2274',0,2.6),('2277',2.0,2.8),('2279',.8,2.7),('2281',.43,2.4),('2283',.33,3.43),('2284',.13,1.5),('2275',4.3,5.1),('2285',.9,2.97),('2291',0,2.93),('2291',3.13,4.37),('copy',.13,3.13),('photo',0,2.0)]
+TR={1:'whip',2:'water',3:'water',4:'whip',5:'zoom',6:'zoom',7:'water',8:'whip',9:'whip',10:None,11:'water',12:'zoomout'}
 T0=[];_t=0
 for s in SEG: T0.append(_t); _t+=round((s[2]-s[1])*FPS)/FPS
 DUR=_t
@@ -43,18 +44,18 @@ def Hm(n,i):
 ROW=lambda *a:a
 def price(w,n,a,m,b): return [(w,.08,.0,.92,.36,a,m),(n,.42,.42,1.0,1.0,m+.02,b),('ريال',.0,.52,.37,.95,b-.02,b+.28)]
 PL={
-'2272':[('g2272',trap(510,1205,1560,820,820),Tex(price('الصغيرة',SMALL,.06,.55,1.25),1150,1),'g',(900,2020),1190,(0,9))],
+'2272':[('g2272',trap(510,1205,1560,820,820),Tex(price('الصغيرة',SMALL,.13,.58,1.25),1150,1),'g',(900,2020),1190,(0,9))],
 '2274':[('g2274',trap(415,1255,1530,760,800),Tex([('الوسط',.64,.0,1.0,.40,.02,.34),('18',.62,.46,1.02,1.0,.38,.8),('الكبيرة',-.02,.0,.38,.40,1.22,1.6),('20',-.04,.46,.40,1.0,1.64,2.1)],1050,5,48),'g',(880,2020),1230,(0,9))],
 '2279':[('g2279',trap(590,1290,1480,600,830),Tex([('مغسلة',.16,.0,.84,.38,.85,1.25),('المشعل',.0,.43,1.0,1.0,1.28,1.85)],1000,9),'g',(200,2020),1300,(0,9))],
-'2281':[('g2281',trap(560,1440,1600,960,900),Tex([('أجود أنواع',.1,.0,.9,.44,.35,1.1),('الصابون',.06,.5,.94,1.0,1.14,1.85)],800,13),'g',(900,2020),1400,(0,9))],
-'2283':[(None,rect(90,235,990,490),Tex([('القزاز',.70,.0,1.0,.42,.2,.62),('البودي',.36,.0,.66,.42,.85,1.25),('الكفرات',.0,.0,.32,.42,1.48,1.95),('لايف لاينز',.1,.5,.9,1.0,2.3,2.95)],383,17),'f',(1180,-90),0,(0,9))],
-'2284':[(None,rect(110,235,970,350),Tex([('الطبلون',.52,.0,1.0,1.0,.05,.45),('رسفل',.02,.0,.44,1.0,.85,1.2)],173,21,50),'f',(-90,-60),0,(0,9))],
+'2281':[('g2281',trap(560,1440,1600,960,900),Tex([('أجود أنواع',.1,.0,.9,.44,.5,1.14),('الصابون',.06,.5,.94,1.0,1.14,1.85)],800,13),'g',(900,2020),1400,(0,9))],
+'2283':[(None,rect(90,235,990,490),Tex([('القزاز',.70,.0,1.0,.42,.38,.8),('البودي',.36,.0,.66,.42,1.02,1.4),('الكفرات',.0,.0,.32,.42,1.48,1.95),('لايف لاينز',.1,.5,.9,1.0,2.3,2.95)],383,17),'f',(1180,-90),0,(0,9))],
+'2284':[(None,rect(110,235,970,350),Tex([('الطبلون',.52,.0,1.0,1.0,.17,.52),('رسفل',.02,.0,.44,1.0,.85,1.2)],173,21,50),'f',(-90,-60),0,(0,9))],
 '2285':[('g2285',trap(515,1285,1530,720,830),Tex([('العرض مستمر',.04,.0,.96,.36,.95,1.7),('15',.46,.42,1.0,1.0,1.74,2.2),('يوم',.02,.48,.42,.98,2.22,2.5)],1100,25),'g',(900,2020),1290,(0,9))],
 '2291':[('gA',trap(520,1230,1560,900,830),Tex([('الفيصلية',.0,.0,1.0,1.0,.3,.95)],800,29),'g',(200,2020),1200,(0,2.0)),
         ('gB',trap(560,1250,1600,940,830),Tex([('محطة',.2,.0,.8,.40,1.72,2.0),(ST.split(' ',1)[1],.0,.46,1.0,1.0,2.04,2.6)],950,33),'g',(880,2020),1230,(1.5,3.67)),
         ('gC',trap(560,1230,1600,900,830),Tex([('هنا',.34,.1,1.0,.95,3.55,3.9),('^',.02,.0,.28,1.0,3.94,4.15)],900,37),'g',(880,2020),1200,(3.34,9))],
 'copy':[('wcopy',rect(110,345,970,760),Tex([('من 9 الصباح',.04,.0,.96,.46,.95,1.55),('لين 11 بالليل',.0,.54,1.0,1.0,2.0,2.65)],580,41),'f',(1180,1100),0,(0,9))],
-'photo':[(None,trap(530,1250,1590,1150,880),Tex([('مغسلة المشعل',.0,.0,1.0,.52,.1,.85),('بالفيصلية',.14,.6,.86,1.0,.9,1.4)],900,45),'g',(900,2020),1190,(0,9))]}
+'photo':[(None,trap(530,1250,1590,1150,880),Tex([('مغسلة المشعل',.0,.0,1.0,.52,.08,.55),('محطة مطر الغامدي',.11,.58,.89,1.0,.58,1.05)],900,45),'g',(900,2020),1190,(0,9))]}
 # ---- clips
 _c={}
 def clip(n):
@@ -138,8 +139,19 @@ def frame(n):
     # cut = a slap of water across the lens
     for j in range(1,len(SEG)):
         d=t-T0[j]
-        if -.1<d<.14: fr=slap(fr,d,j)
+        if -.1<d<.14 and TR.get(j)=='water': fr=slap(fr,d,j)
+        elif -.134<d<.17 and TR.get(j): fr=move(fr,d,j,TR[j])
+    fr=mapcard(fr,t)
     return np.clip(fr,0,255).astype(np.uint8)
+_mc=cv2.cvtColor(cv2.imread('mapcard2.png',-1),cv2.COLOR_BGRA2RGBA).astype(np.float32)
+def mapcard(fr,t):
+    """the station's Google Maps card (from the client's screenshot) drops in over the night sky while the name is said"""
+    a,b=T0[9]+1.5,T0[10]+.90; 
+    if not a<=t<=b: return fr
+    u=cl((t-a)/.42); k=1-math.exp(-6.5*u)*math.cos(8.5*u); k=k if u<1 else 1; o=cl((b-t)/.2); yo=-620*(1-k)-700*(1-ss(o)); c=_mc.copy(); hx=cl((t-T0[9]-2.18)/.55)
+    if hx>0:   # marker over the name, right to left
+        x1=914; x0=int(x1-(x1-384)*ss(hx)); g=c[22:92,x0:x1,:3]; c[22:92,x0:x1,:3]=g*np.float32([255,226,70])/255
+    h,w=c.shape[:2]; z=.97; w2,h2=int(w*z),int(h*z); M=np.float32([[z,0,(W-w2)/2],[0,z,330+yo]]); L=cv2.warpAffine(c,M,(W,760),flags=cv2.INTER_AREA); al=L[...,3:]/255; sh=cv2.GaussianBlur(np.roll(al[...,0],16,0),(0,0),16)[...,None]*.5; top=fr[:760]*(1-sh); fr[:760]=top*(1-al)+L[...,:3]*al; return fr
 PUNCH=[('2272',1.25),('2274',.8),('2274',2.1),('2279',1.85),('2285',2.2)]
 def _st(seed,sx,sy):
     r=np.random.RandomState(seed).rand(int(H/2/sy)+3,int(W/sx)+3).astype(np.float32); return cv2.resize(r,(W,H//2),interpolation=cv2.INTER_CUBIC)
@@ -151,6 +163,14 @@ def slap(fr,d,j):
     if s<0: a,b,c,cov=(z[:,::-1] for z in(a,b,c,cov))
     yy,xx=np.mgrid[0:h2,0:w2].astype(np.float32); dx=((a-.5)*150+(c-.5)*90)*cov*s; dy=((a-.5)*26+(b-.5)*10)*cov; sm=cv2.resize(fr.astype(np.float32),(w2,h2),interpolation=cv2.INTER_AREA); sm=cv2.blur(sm,(61,3)); rf=cv2.remap(sm,xx+dx,yy+dy,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
     hi=np.clip((a*.55+b*.45-.5)*2.6,0,1)[...,None]; edge=np.exp(-((lead-x+(c-.5)*.35+(a-.5)*.22)/.10)**2)[...,None]; wt=rf*(.72+.25*a[...,None])+np.float32([216,234,246])*(.10+.50*hi)+np.float32([235,245,252])*edge*.45*(.4+b[...,None]); k=np.clip(cov[...,None]*.97,0,1); out=cv2.resize(np.clip(wt,0,255),(W,H)); k=cv2.resize(k,(W,H))[...,None]; return fr*(1-k)+out*k
+def move(fr,d,j,kind):
+    """camera moves through the cut: whip = sideways throw, zoom = push through, zoomout = land from close"""
+    u=(1+d/.134) if d<0 else (1-d/.17); u=cl(u); e=u*u*(1.6*u-.6) if u>.375 else 0.; e=u**2.4
+    if kind=='whip':
+        s=1 if j%3 else -1; sh=(-1 if d<0 else 1)*s*e*W*.85; bl=max(1,int(e*330)); q=cv2.warpAffine(fr.astype(np.float32),np.float32([[1,0,sh],[0,1,0]]),(W,H),borderMode=cv2.BORDER_REFLECT_101); return cv2.blur(cv2.blur(q,(bl,1),borderType=cv2.BORDER_REFLECT_101),(max(1,bl//2),1),borderType=cv2.BORDER_REFLECT_101)
+    cy=H*.45; z=(1+.9*e) if (d<0) else ((1/(1+.28*e)) if kind=='zoom' else 1+.9*e); n=1 if e<.03 else int(9+30*e); S=2 if e>.25 else 1; b=fr.astype(np.float32); b=cv2.resize(b,(W//S,H//S),interpolation=cv2.INTER_AREA) if S>1 else b; acc=np.zeros_like(b)
+    for k in range(n): zz=z*(1+(k/(n-1)-.5)*.34*e if n>1 else 1); acc+=cv2.warpAffine(b,np.float32([[zz,0,W/S/2*(1-zz)],[0,zz,cy/S*(1-zz)]]),(W//S,H//S),borderMode=cv2.BORDER_REFLECT_101)
+    acc/=n; return cv2.resize(acc,(W,H),interpolation=cv2.INTER_CUBIC) if S>1 else acc
 if __name__=='__main__':
     R=os.environ.get('R')
     if R:
